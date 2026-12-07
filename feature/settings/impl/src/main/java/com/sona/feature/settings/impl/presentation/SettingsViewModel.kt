@@ -2,6 +2,7 @@ package com.sona.feature.settings.impl.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sona.core.common.auth.AudiusAuthRepository
 import com.sona.core.common.domain.usecase.library.ClearLibrary
 import com.sona.core.common.domain.usecase.settings.ObserveSettings
 import com.sona.core.common.domain.usecase.settings.SetApiToken
@@ -24,6 +25,7 @@ class SettingsViewModel @Inject constructor(
     private val setThemeMode: SetThemeMode,
     private val setApiToken: SetApiToken,
     private val clearLibrary: ClearLibrary,
+    private val audiusAuthRepository: AudiusAuthRepository,
     private val deviceInfoCollector: DeviceSnapshotProvider,
 ) : ViewModel() {
 
@@ -94,6 +96,25 @@ class SettingsViewModel @Inject constructor(
                 _state.update { it.copy(tokenDraft = "") }
                 setApiToken("")
                 _effects.emit(SettingsEffect.Message("Token cleared"))
+            }
+            SettingsIntent.SignInWithAudius -> viewModelScope.launch {
+                _state.update { it.copy(isAuthLoading = true) }
+                audiusAuthRepository.createAuthorizationUrl()
+                    .onSuccess { url -> _effects.emit(SettingsEffect.OpenBrowser(url)) }
+                    .onFailure { error ->
+                        _effects.emit(
+                            SettingsEffect.Message(
+                                error.message ?: "Не удалось начать вход в Audius",
+                            ),
+                        )
+                    }
+                _state.update { it.copy(isAuthLoading = false) }
+            }
+            SettingsIntent.SignOut -> viewModelScope.launch {
+                _state.update { it.copy(isAuthLoading = true) }
+                audiusAuthRepository.signOut()
+                _state.update { it.copy(isAuthLoading = false, tokenDraft = "") }
+                _effects.emit(SettingsEffect.Message("Вы вышли из Audius"))
             }
             is SettingsIntent.ClearDialogChanged ->
                 _state.update { it.copy(showClearDialog = intent.visible) }

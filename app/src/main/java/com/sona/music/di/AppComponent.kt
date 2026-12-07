@@ -3,7 +3,9 @@ package com.sona.music.di
 import android.content.Context
 import com.sona.core.audio.impl.di.AudioModule
 import com.sona.core.audio.impl.di.PlayerModule
+import com.sona.core.audio.impl.player.PlaybackConnection
 import com.sona.core.audio.impl.service.PlaybackService
+import com.sona.core.common.auth.AudiusAuthRepository
 import com.sona.core.common.di.ApplicationContext
 import com.sona.core.common.di.CoreDataModule
 import com.sona.core.common.presentation.SonaViewModelFactory
@@ -38,6 +40,10 @@ interface AppComponent {
     fun inject(service: PlaybackService)
 
     fun viewModelFactory(): SonaViewModelFactory
+
+    fun playbackConnection(): PlaybackConnection
+
+    fun audiusAuthRepository(): AudiusAuthRepository
 
     /** Domain APIs that can be handed out to any feature or debug tooling. */
     fun trackApi(): TrackApi

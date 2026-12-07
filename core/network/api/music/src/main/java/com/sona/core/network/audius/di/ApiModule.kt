@@ -1,5 +1,6 @@
 package com.sona.core.network.audius.di
 
+import com.sona.core.network.audius.api.OAuthApi
 import com.sona.core.network.audius.api.PlaylistApi
 import com.sona.core.network.audius.api.SearchApi
 import com.sona.core.network.audius.api.TrackApi
@@ -35,4 +36,9 @@ object ApiModule {
     @Singleton
     fun provideSearchApi(retrofit: Retrofit): SearchApi =
         retrofit.create(SearchApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideOAuthApi(retrofit: Retrofit): OAuthApi =
+        retrofit.create(OAuthApi::class.java)
 }

@@ -1,4 +1,7 @@
-package com.sona.feature.favorites.impl.presentation
+﻿package com.sona.feature.favorites.impl.presentation
+
+import intent.FavoritesIntent
+import model.FavoritesEffect
 
 import com.sona.core.audio.AudioPlayer
 import com.sona.core.audio.PlayerState
@@ -123,7 +126,7 @@ class FavoritesViewModelTest {
         advanceUntilIdle()
 
         assertEquals(tracks[0], libraryRepository.lastToggled)
-        assertEquals(listOf(FavoritesEffect.Message("Removed from favorites")), effects)
+        assertEquals(listOf(FavoritesEffect.Message("Удалено из избранного")), effects)
     }
 
     @Test
@@ -141,7 +144,7 @@ class FavoritesViewModelTest {
         advanceUntilIdle()
 
         assertEquals(1, libraryRepository.clearCount)
-        assertEquals(listOf(FavoritesEffect.Message("Library cleared")), effects)
+        assertEquals(listOf(FavoritesEffect.Message("Библиотека очищена")), effects)
     }
 
     private class FakeLibraryRepository : LibraryRepository {
@@ -191,3 +194,4 @@ class FavoritesViewModelTest {
         override fun cycleRepeatMode() = Unit
     }
 }
+

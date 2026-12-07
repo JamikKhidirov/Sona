@@ -9,8 +9,9 @@ import com.sona.core.common.domain.repository.SettingsRepository
 import com.sona.core.common.domain.usecase.music.GetCurrentUser
 import com.sona.core.common.domain.usecase.library.ObserveFavorites
 import com.sona.core.common.domain.usecase.library.ObserveRecentlyPlayed
-import com.sona.core.common.domain.usecase.ObserveSettings
+import com.sona.core.common.domain.usecase.settings.ObserveSettings
 import com.sona.core.common.model.Artist
+import com.sona.core.common.model.Comment
 import com.sona.core.common.model.Playlist
 import com.sona.core.common.model.SearchResult
 import com.sona.core.common.model.Track
@@ -106,7 +107,7 @@ class ProfileViewModelTest {
             viewModel.onIntent(ProfileIntent.Refresh)
             advanceUntilIdle()
 
-            assertEquals("Couldn't load your Audius profile.", viewModel.state.value.error)
+            assertEquals("Не удалось загрузить ваш профиль Audius.", viewModel.state.value.error)
         }
 
     @Test
@@ -208,18 +209,54 @@ class ProfileViewModelTest {
             offset: Int,
         ): Result<List<Track>> = error("unused")
 
+        override suspend fun getUndergroundTrending(limit: Int, offset: Int): Result<List<Track>> =
+            error("unused")
+
         override suspend fun search(query: String, limit: Int): Result<SearchResult> = error("unused")
 
+        override suspend fun searchSuggestions(query: String, limit: Int): Result<List<String>> =
+            error("unused")
+
         override suspend fun getTrack(trackId: String): Result<Track> = error("unused")
+
+        override suspend fun getRelatedTracks(
+            trackId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Track>> = error("unused")
+
+        override suspend fun getTrackComments(
+            trackId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Comment>> = error("unused")
 
         override suspend fun getUser(userId: String): Result<Artist> = error("unused")
 
         override suspend fun getUserTracks(userId: String, limit: Int, offset: Int): Result<List<Track>> =
             error("unused")
 
+        override suspend fun getUserPlaylists(
+            userId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Playlist>> = error("unused")
+
+        override suspend fun getUserFavorites(
+            userId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Track>> = error("unused")
+
         override suspend fun getPlaylist(playlistId: String): Result<Playlist> = error("unused")
 
         override suspend fun getPlaylistTracks(playlistId: String): Result<List<Track>> = error("unused")
+
+        override suspend fun getTrendingPlaylists(
+            time: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Playlist>> = error("unused")
 
         override suspend fun getCurrentUser(): Result<Artist> {
             currentUserCalls++
@@ -250,6 +287,10 @@ class ProfileViewModelTest {
         override suspend fun setThemeMode(mode: com.sona.core.common.model.ThemeMode) = Unit
 
         override suspend fun setApiToken(token: String) = Unit
+
+        override suspend fun setRefreshToken(token: String) = Unit
+
+        override suspend fun refreshToken(): String? = null
     }
 
     private class FakeAudioPlayer : AudioPlayer {

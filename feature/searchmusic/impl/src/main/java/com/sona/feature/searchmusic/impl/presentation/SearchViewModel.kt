@@ -6,6 +6,7 @@ import com.sona.core.audio.AudioPlayer
 import com.sona.core.common.domain.usecase.library.ObserveFavoriteIds
 import com.sona.core.common.domain.usecase.library.ToggleFavorite
 import com.sona.core.common.domain.usecase.music.SearchCatalog
+import com.sona.core.common.domain.usecase.music.SearchSuggestions
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,8 +24,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@OptIn(FlowPreview::class)
 class SearchViewModel @Inject constructor(
     private val searchCatalog: SearchCatalog,
+    private val searchSuggestions: SearchSuggestions,
     observeFavoriteIds: ObserveFavoriteIds,
     private val toggleFavorite: ToggleFavorite,
     private val audioPlayer: AudioPlayer,
@@ -67,11 +70,13 @@ class SearchViewModel @Inject constructor(
                             tracks = emptyList(),
                             artists = emptyList(),
                             playlists = emptyList(),
+                            suggestions = emptyList(),
                             error = null,
                         )
                     }
                 } else {
                     performSearch(query)
+                    loadSuggestions(query)
                 }
             }
             .launchIn(viewModelScope)
@@ -100,9 +105,22 @@ class SearchViewModel @Inject constructor(
             }
             SearchIntent.Retry -> performSearch(_state.value.query.trim())
             SearchIntent.ClearQuery -> {
-                _state.update { it.copy(query = "") }
+                _state.update { it.copy(query = "", suggestions = emptyList()) }
                 queryFlow.value = ""
             }
+            is SearchIntent.SelectSuggestion -> {
+                _state.update { it.copy(query = intent.suggestion, suggestions = emptyList()) }
+                queryFlow.value = intent.suggestion
+            }
+        }
+    }
+
+    private fun loadSuggestions(query: String) {
+        viewModelScope.launch {
+            searchSuggestions(query = query, limit = 8)
+                .onSuccess { suggestions ->
+                    _state.update { it.copy(suggestions = suggestions) }
+                }
         }
     }
 

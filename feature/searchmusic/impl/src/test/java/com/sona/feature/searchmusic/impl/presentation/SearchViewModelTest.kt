@@ -5,9 +5,11 @@ import com.sona.core.audio.PlayerState
 import com.sona.core.common.domain.repository.LibraryRepository
 import com.sona.core.common.domain.repository.MusicRepository
 import com.sona.core.common.domain.usecase.library.ObserveFavoriteIds
-import com.sona.core.common.domain.usecase.SearchCatalog
+import com.sona.core.common.domain.usecase.music.SearchCatalog
+import com.sona.core.common.domain.usecase.music.SearchSuggestions
 import com.sona.core.common.domain.usecase.library.ToggleFavorite
 import com.sona.core.common.model.Artist
+import com.sona.core.common.model.Comment
 import com.sona.core.common.model.Playlist
 import com.sona.core.common.model.SearchResult
 import com.sona.core.common.model.Track
@@ -47,6 +49,7 @@ class SearchViewModelTest {
 
     private fun viewModel() = SearchViewModel(
         searchCatalog = SearchCatalog(musicRepository),
+        searchSuggestions = SearchSuggestions(musicRepository),
         observeFavoriteIds = ObserveFavoriteIds(libraryRepository),
         toggleFavorite = ToggleFavorite(libraryRepository),
         audioPlayer = audioPlayer,
@@ -214,7 +217,9 @@ class SearchViewModelTest {
 
     private class FakeMusicRepository : MusicRepository {
         var result: Result<SearchResult> = Result.success(SearchResult())
+        var suggestions: Result<List<String>> = Result.success(emptyList())
         var searchCalls = 0
+        var suggestionCalls = 0
         var lastQuery: String? = null
         var lastLimit: Int? = null
 
@@ -225,6 +230,9 @@ class SearchViewModelTest {
             offset: Int,
         ): Result<List<Track>> = error("unused")
 
+        override suspend fun getUndergroundTrending(limit: Int, offset: Int): Result<List<Track>> =
+            error("unused")
+
         override suspend fun search(query: String, limit: Int): Result<SearchResult> {
             searchCalls++
             lastQuery = query
@@ -232,16 +240,51 @@ class SearchViewModelTest {
             return result
         }
 
+        override suspend fun searchSuggestions(query: String, limit: Int): Result<List<String>> {
+            suggestionCalls++
+            return suggestions
+        }
+
         override suspend fun getTrack(trackId: String): Result<Track> = error("unused")
+
+        override suspend fun getRelatedTracks(
+            trackId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Track>> = error("unused")
+
+        override suspend fun getTrackComments(
+            trackId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Comment>> = error("unused")
 
         override suspend fun getUser(userId: String): Result<Artist> = error("unused")
 
         override suspend fun getUserTracks(userId: String, limit: Int, offset: Int): Result<List<Track>> =
             error("unused")
 
+        override suspend fun getUserPlaylists(
+            userId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Playlist>> = error("unused")
+
+        override suspend fun getUserFavorites(
+            userId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Track>> = error("unused")
+
         override suspend fun getPlaylist(playlistId: String): Result<Playlist> = error("unused")
 
         override suspend fun getPlaylistTracks(playlistId: String): Result<List<Track>> = error("unused")
+
+        override suspend fun getTrendingPlaylists(
+            time: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Playlist>> = error("unused")
 
         override suspend fun getCurrentUser(): Result<Artist> = error("unused")
     }

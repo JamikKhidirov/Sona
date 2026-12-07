@@ -1,5 +1,7 @@
 package com.sona.feature.settings.api
 
-object SettingsDestination {
-    const val ROUTE: String = "settings"
-}
+import kotlinx.serialization.Serializable
+
+/** Type-safe destination for the Settings screen. */
+@Serializable
+data object SettingsDestination

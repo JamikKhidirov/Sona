@@ -5,15 +5,18 @@ import com.sona.core.common.coroutines.DispatcherProvider
 import com.sona.core.common.domain.repository.MusicRepository
 import com.sona.core.common.model.Artist
 import com.sona.core.common.model.AudiusConfig
+import com.sona.core.common.model.Comment
 import com.sona.core.common.model.Playlist
 import com.sona.core.common.model.SearchResult
 import com.sona.core.common.model.Track
 import com.sona.core.network.audius.api.PlaylistApi
+import com.sona.core.network.audius.api.SearchApi
 import com.sona.core.network.audius.api.TrackApi
 import com.sona.core.network.audius.api.UserApi
 import com.sona.core.network.audius.dto.PlaylistDto
 import com.sona.core.network.audius.mapper.toDomain
 import com.sona.core.network.audius.mapper.toDomainOrNull
+import com.sona.core.network.audius.mapper.toSearchSuggestions
 import kotlinx.coroutines.async
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
@@ -25,6 +28,7 @@ class MusicRepositoryImpl @Inject constructor(
     private val trackApi: TrackApi,
     private val playlistApi: PlaylistApi,
     private val userApi: UserApi,
+    private val searchApi: SearchApi,
     private val gson: Gson,
     private val dispatchers: DispatcherProvider,
 ) : MusicRepository {
@@ -40,6 +44,19 @@ class MusicRepositoryImpl @Inject constructor(
                 appName = AudiusConfig.APP_NAME,
                 genre = genre,
                 time = time,
+                limit = limit,
+                offset = offset,
+            ).data.orEmpty().mapNotNull { it.toDomainOrNull() }
+        }
+    }
+
+    override suspend fun getUndergroundTrending(
+        limit: Int,
+        offset: Int,
+    ): Result<List<Track>> = withContext(dispatchers.io) {
+        runCatching {
+            trackApi.getUndergroundTrendingTracks(
+                appName = AudiusConfig.APP_NAME,
                 limit = limit,
                 offset = offset,
             ).data.orEmpty().mapNotNull { it.toDomainOrNull() }
@@ -98,6 +115,17 @@ class MusicRepositoryImpl @Inject constructor(
             }
         }
 
+    override suspend fun searchSuggestions(query: String, limit: Int): Result<List<String>> =
+        withContext(dispatchers.io) {
+            runCatching {
+                searchApi.autocomplete(
+                    query = query,
+                    appName = AudiusConfig.APP_NAME,
+                    limit = limit,
+                ).data.toSearchSuggestions(limit)
+            }
+        }
+
     override suspend fun getTrack(trackId: String): Result<Track> =
         withContext(dispatchers.io) {
             runCatching {
@@ -106,6 +134,36 @@ class MusicRepositoryImpl @Inject constructor(
                 dto.toDomainOrNull() ?: error("Track not found")
             }
         }
+
+    override suspend fun getRelatedTracks(
+        trackId: String,
+        limit: Int,
+        offset: Int,
+    ): Result<List<Track>> = withContext(dispatchers.io) {
+        runCatching {
+            trackApi.getRelatedTracks(
+                trackId = trackId,
+                appName = AudiusConfig.APP_NAME,
+                limit = limit,
+                offset = offset,
+            ).data.orEmpty().mapNotNull { it.toDomainOrNull() }
+        }
+    }
+
+    override suspend fun getTrackComments(
+        trackId: String,
+        limit: Int,
+        offset: Int,
+    ): Result<List<Comment>> = withContext(dispatchers.io) {
+        runCatching {
+            trackApi.getTrackComments(
+                trackId = trackId,
+                appName = AudiusConfig.APP_NAME,
+                limit = limit,
+                offset = offset,
+            ).data.orEmpty().mapNotNull { it.toDomainOrNull() }
+        }
+    }
 
     override suspend fun getUser(userId: String): Result<Artist> =
         withContext(dispatchers.io) {
@@ -126,6 +184,36 @@ class MusicRepositoryImpl @Inject constructor(
                 ).data.orEmpty().mapNotNull { it.toDomainOrNull() }
             }
         }
+
+    override suspend fun getUserPlaylists(
+        userId: String,
+        limit: Int,
+        offset: Int,
+    ): Result<List<Playlist>> = withContext(dispatchers.io) {
+        runCatching {
+            userApi.getUserPlaylists(
+                userId = userId,
+                appName = AudiusConfig.APP_NAME,
+                limit = limit,
+                offset = offset,
+            ).data.orEmpty().map { it.toDomain() }
+        }
+    }
+
+    override suspend fun getUserFavorites(
+        userId: String,
+        limit: Int,
+        offset: Int,
+    ): Result<List<Track>> = withContext(dispatchers.io) {
+        runCatching {
+            userApi.getUserFavorites(
+                userId = userId,
+                appName = AudiusConfig.APP_NAME,
+                limit = limit,
+                offset = offset,
+            ).data.orEmpty().mapNotNull { it.toDomainOrNull() }
+        }
+    }
 
     override suspend fun getPlaylist(playlistId: String): Result<Playlist> =
         withContext(dispatchers.io) {
@@ -153,6 +241,21 @@ class MusicRepositoryImpl @Inject constructor(
                 ).data.orEmpty().mapNotNull { it.toDomainOrNull() }
             }
         }
+
+    override suspend fun getTrendingPlaylists(
+        time: String,
+        limit: Int,
+        offset: Int,
+    ): Result<List<Playlist>> = withContext(dispatchers.io) {
+        runCatching {
+            playlistApi.getTrendingPlaylists(
+                appName = AudiusConfig.APP_NAME,
+                time = time,
+                limit = limit,
+                offset = offset,
+            ).data.orEmpty().map { it.toDomain() }
+        }
+    }
 
     override suspend fun getCurrentUser(): Result<Artist> =
         withContext(dispatchers.io) {

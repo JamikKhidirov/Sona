@@ -10,6 +10,7 @@ internal val Context.sonaDataStore: DataStore<Preferences> by preferencesDataSto
 internal object PreferenceKeys {
     const val THEME_MODE = "theme_mode"
     const val API_TOKEN = "api_token"
+    const val OAUTH_REFRESH_TOKEN = "oauth_refresh_token"
     const val FAVORITES = "favorites_json"
     const val RECENTLY_PLAYED = "recently_played_json"
 }

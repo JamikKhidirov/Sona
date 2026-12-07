@@ -10,9 +10,19 @@ import com.sona.core.common.domain.usecase.library.ObserveFavoriteIds
 import com.sona.core.common.domain.usecase.library.ObserveFavorites
 import com.sona.core.common.domain.usecase.library.ObserveRecentlyPlayed
 import com.sona.core.common.domain.usecase.library.ToggleFavorite
+import com.sona.core.common.domain.usecase.music.GetArtist
+import com.sona.core.common.domain.usecase.music.GetArtistTracks
 import com.sona.core.common.domain.usecase.music.GetCurrentUser
+import com.sona.core.common.domain.usecase.music.GetPlaylist
+import com.sona.core.common.domain.usecase.music.GetPlaylistTracks
+import com.sona.core.common.domain.usecase.music.GetTrack
+import com.sona.core.common.domain.usecase.music.GetTrendingTracks
+import com.sona.core.common.domain.usecase.music.SearchCatalog
+import com.sona.core.common.domain.usecase.settings.ObserveSettings
 import com.sona.core.common.domain.usecase.settings.SetApiToken
+import com.sona.core.common.domain.usecase.settings.SetThemeMode
 import com.sona.core.common.model.Artist
+import com.sona.core.common.model.Comment
 import com.sona.core.common.model.Playlist
 import com.sona.core.common.model.SearchResult
 import com.sona.core.common.model.ThemeMode
@@ -181,6 +191,42 @@ class UseCasesTest {
             return trendingResult
         }
 
+        override suspend fun getUndergroundTrending(limit: Int, offset: Int): Result<List<Track>> =
+            Result.success(emptyList())
+
+        override suspend fun searchSuggestions(query: String, limit: Int): Result<List<String>> =
+            Result.success(emptyList())
+
+        override suspend fun getRelatedTracks(
+            trackId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Track>> = Result.success(emptyList())
+
+        override suspend fun getTrackComments(
+            trackId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Comment>> = Result.success(emptyList())
+
+        override suspend fun getUserPlaylists(
+            userId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Playlist>> = Result.success(emptyList())
+
+        override suspend fun getUserFavorites(
+            userId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Track>> = Result.success(emptyList())
+
+        override suspend fun getTrendingPlaylists(
+            time: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Playlist>> = Result.success(emptyList())
+
         override suspend fun search(query: String, limit: Int): Result<SearchResult> {
             lastQuery = query
             lastLimit = limit
@@ -262,5 +308,9 @@ class UseCasesTest {
         override suspend fun setApiToken(token: String) {
             lastToken = token
         }
+
+        override suspend fun setRefreshToken(token: String) = Unit
+
+        override suspend fun refreshToken(): String? = null
     }
 }

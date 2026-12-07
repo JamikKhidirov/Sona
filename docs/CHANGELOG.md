@@ -13,6 +13,80 @@
 
 ### Добавлено
 
+**Type-safe навигация**
+
+- Все маршруты переведены на `@Serializable` объекты и data-классы:
+  `HomeDestination`, `SearchDestination`, `FavoritesDestination`,
+  `ProfileDestination`, `PlayerDestination`, `SettingsDestination`,
+  `SplashDestination`, `DetailMusicDestination(trackId)`,
+  `MusicListDestination(source, id, title)`.
+- `NavHost`, `composable<T>()`, `toRoute<T>()` и `popUpTo<T>()` работают с
+  типами; `SonaBottomBar` принимает `NavDestination?` и `(Any) -> Unit`.
+- В проект добавлены `kotlinx-serialization` (plugin + catalog).
+
+**Audius API**
+
+- Новые endpoint-ы: underground-тренды, похожие треки, комментарии трека,
+  трендовые плейлисты, плейлисты и избранное пользователя, autocomplete.
+- DTO, фильтры и мапперы разнесены по отдельным файлам; добавлены
+  `CommentMapper`, `SearchSuggestionsMapper`, `MeMapper`.
+- Доменная модель `Comment`, use cases `GetUndergroundTracks`,
+  `GetRelatedTracks`, `GetTrackComments`, `GetTrendingPlaylists`,
+  `GetArtistPlaylists`, `GetArtistFavorites`, `SearchSuggestions`.
+- Home показывает трендовые плейлисты и underground-подборку; экран трека —
+  комментарии и похожие треки; поиск — подсказки (autocomplete).
+
+**OAuth 2.0 + PKCE**
+
+- `AudiusOAuthConfig`, `AudiusAuthRepository` и `AudiusAuthRepositoryImpl`:
+  authorization code + PKCE, обмен кода на токен, refresh-token, revoke.
+- Deep link `sona://oauth/callback` обрабатывается в `MainActivity`.
+- В настройках — вход/выход из Audius. Без API-ключа используется
+  read-only поток по `app_name`; для write-доступа нужен ключ разработчика.
+
+**Воспроизведение**
+
+- `PlaybackConnection` привязывает `MediaController` к `PlaybackService`,
+  поэтому реальный музыкальный сервис управляет воспроизведением и
+  публикует системные медиа-контролы.
+
+### Изменено
+
+- `MusicRepository` расширен новыми методами; `MusicRepositoryImpl`
+  принимает `SearchApi`.
+- `SettingsRepository` хранит OAuth refresh-token
+  (`PreferenceKeys.OAUTH_REFRESH_TOKEN`).
+- Intent/effect/UI-state разнесены по отдельным файлам в feature-модулях.
+- Тесты обновлены под новые зависимости и русские тексты; исправлены
+  устаревшие ожидания `FormattersTest` и `ModelsTest`.
+
+### Тесты
+
+| Набор | Тестов |
+|---|---:|
+| Все unit-тесты (`testDebugUnitTest`) | 185 |
+| Наборов (suites) | 61 |
+
+Все тесты зелёные: **0 failures, 0 errors**.
+
+### Проверено
+
+| Команда | Результат |
+|---|---|
+| `testDebugUnitTest` | BUILD SUCCESSFUL, 185 тестов, 0 падений |
+| `:app:assembleDebug` | BUILD SUCCESSFUL |
+| `:app:assembleRelease` | BUILD SUCCESSFUL |
+
+---
+
+## [Unreleased: tests & docs]
+
+Расширенное тестовое покрытие, тестовые швы в DI и реорганизация
+документации: в корне репозитория остаётся только `README.md`, остальные
+документы живут в `docs/`.
+
+### Добавлено
+
 **Тесты**
 
 - `core:common` — `ModelsTest` (14) и `UseCasesTest` (8): модели, `shareUrl`,

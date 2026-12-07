@@ -53,6 +53,7 @@ import com.sona.core.ui.format.formatCount
 import com.sona.core.ui.format.formatDuration
 import com.sona.core.ui.util.openUrl
 import com.sona.core.ui.util.shareTrack
+import com.sona.feature.detailmusic.impl.presentation.components.CommentRow
 import com.sona.feature.detailmusic.impl.presentation.components.TrackDetailHero
 import intent.DetailMusicIntent
 import model.DetailMusicEffect
@@ -296,6 +297,23 @@ private fun DetailContent(
                     onClick = { onOpenTrack(related.id) },
                     onPlay = { onIntent(DetailMusicIntent.Play(related)) },
                     showFavorite = false,
+                )
+            }
+        }
+
+        if (state.comments.isNotEmpty()) {
+            item("comments-header") {
+                SectionHeader(title = "Комментарии")
+            }
+            items(state.comments, key = { it.id }) { comment ->
+                CommentRow(comment = comment)
+            }
+        } else if (state.isCommentsLoading) {
+            item("comments-loading") {
+                Text(
+                    text = "Загружаем комментарии…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

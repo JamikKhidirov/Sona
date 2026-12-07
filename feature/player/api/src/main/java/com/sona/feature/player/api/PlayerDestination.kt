@@ -1,5 +1,7 @@
 package com.sona.feature.player.api
 
-object PlayerDestination {
-    const val ROUTE: String = "player"
-}
+import kotlinx.serialization.Serializable
+
+/** Type-safe destination for the full-screen player. */
+@Serializable
+data object PlayerDestination

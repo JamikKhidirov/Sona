@@ -1,5 +1,7 @@
 package com.sona.feature.searchmusic.api
 
-object SearchDestination {
-    const val ROUTE: String = "search"
-}
+import kotlinx.serialization.Serializable
+
+/** Type-safe destination for the Search tab. */
+@Serializable
+data object SearchDestination

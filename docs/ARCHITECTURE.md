@@ -64,6 +64,16 @@ flowchart TD
 - Локальные компоненты фичи лежат в `presentation/components`.
 - Общие компоненты — `core:ui`.
 
+### Навигация
+
+- Type-safe Compose Navigation: каждый маршрут — `@Serializable` объект или
+  data-класс в `feature/*/api`.
+- `SonaApp` строит `NavHost` через `composable<T>()`, читает аргументы через
+  `toRoute<T>()`, а вложенные переходы — через `popUpTo<T>()`.
+- `SonaBottomBar` получает текущий `NavDestination?` и `(Any) -> Unit`, поэтому
+  не зависит от строковых маршрутов.
+- Deep link OAuth: `sona://oauth/callback` обрабатывается в `MainActivity`.
+
 ### Presentation (MVI)
 
 Каждая фича имеет:
@@ -303,6 +313,9 @@ sequenceDiagram
 ```
 
 - `PlaybackService` — foreground service с `mediaPlayback`.
+- `PlaybackConnection` биндит `MediaController` к сервису при старте
+  приложения, поэтому воспроизведением управляет реальный медиа-сервис,
+  а система показывает медиа-контролы.
 - `MiniPlayer` показывается на всех экранах, кроме player/splash.
 - `PlayerScreen` умеет seek, shuffle, repeat, очередь.
 

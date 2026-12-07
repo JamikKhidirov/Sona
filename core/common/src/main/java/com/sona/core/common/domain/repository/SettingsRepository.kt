@@ -9,4 +9,6 @@ interface SettingsRepository {
 
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setApiToken(token: String)
+    suspend fun setRefreshToken(token: String)
+    suspend fun refreshToken(): String?
 }

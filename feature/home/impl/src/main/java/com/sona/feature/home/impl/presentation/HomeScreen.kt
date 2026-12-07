@@ -57,6 +57,7 @@ import com.sona.core.ui.component.common.LoadingState
 import com.sona.core.ui.component.common.SectionHeader
 import com.sona.core.ui.component.common.SonaChip
 import com.sona.core.ui.component.track.ArtistTile
+import com.sona.core.ui.component.track.PlaylistTile
 import com.sona.core.ui.component.track.TrackRow
 import com.sona.core.ui.component.track.TrackTile
 import model.HomeEffect
@@ -297,6 +298,51 @@ private fun HomeScreen(
                 item("fresh-list") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(state.freshDrops, key = { it.id }) { track ->
+                            TrackTile(
+                                track = track,
+                                isActive = state.currentTrackId == track.id,
+                                isPlaying = state.isPlaying,
+                                onClick = { onOpenTrack(track.id) },
+                                onPlay = { onIntent(HomeIntent.PlayTrack(track)) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (state.playlists.isNotEmpty()) {
+                item("playlists-header") {
+                    SectionHeader(
+                        title = "Плейлисты недели",
+                        action = "Смотреть все",
+                        onAction = { onOpenList("trending-playlists", "all", "Trending playlists") },
+                    )
+                }
+                item("playlists-list") {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(state.playlists, key = { it.id }) { playlist ->
+                            PlaylistTile(
+                                playlist = playlist,
+                                onClick = {
+                                    onOpenList("playlist", playlist.id, playlist.name)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (state.underground.isNotEmpty()) {
+                item("underground-header") {
+                    SectionHeader(
+                        title = "Андеграунд",
+                        action = "Слушать",
+                        onAction = { onOpenList("underground", "all", "Underground") },
+                    )
+                }
+                item("underground-list") {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(state.underground, key = { it.id }) { track ->
                             TrackTile(
                                 track = track,
                                 isActive = state.currentTrackId == track.id,

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
@@ -57,6 +58,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sona.core.ui.component.common.EmptyState
 import com.sona.core.ui.component.common.ErrorState
 import com.sona.core.ui.component.common.LoadingState
+import com.sona.core.ui.component.common.SonaChip
 import com.sona.core.ui.component.track.ArtistRow
 import com.sona.core.ui.component.track.PlaylistRow
 import com.sona.core.ui.component.track.TrackRow
@@ -208,6 +210,21 @@ private fun SearchScreen(
                 onQueryChange = { onIntent(SearchIntent.QueryChanged(it)) },
                 onClear = { onIntent(SearchIntent.ClearQuery) },
             )
+
+            if (state.suggestions.isNotEmpty()) {
+                LazyRow(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(state.suggestions, key = { it }) { suggestion ->
+                        SonaChip(
+                            text = suggestion,
+                            selected = false,
+                            onClick = { onIntent(SearchIntent.SelectSuggestion(suggestion)) },
+                        )
+                    }
+                }
+            }
         }
 
         if (state.isLoading) {

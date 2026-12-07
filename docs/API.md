@@ -265,17 +265,19 @@ data class AudiusEnvelope<T>(
 
 ## DTO и маппинг
 
-Файлы:
-
-- `dto/AudiusDtos.kt` — сетевые модели с `@SerializedName`.
-- `mapper/AudiusMappers.kt` — `toDomain()` / `toDomainOrNull()`.
+DTO лежат по одному файлу в `dto/` (`TrackDto.kt`, `UserDto.kt`,
+`PlaylistDto.kt`, `CommentDto.kt`, `MeDto.kt`, `OAuth*`), мапперы — в
+`mapper/` (`TrackMapper.kt`, `UserMapper.kt`, `PlaylistMapper.kt`,
+`CommentMapper.kt`, `MeMapper.kt`, `ArtworkMapper.kt`,
+`SearchSuggestionsMapper.kt`).
 
 | DTO | Доменная модель |
 |---|---|
 | `TrackDto` | `com.sona.core.common.model.Track` |
 | `UserDto` | `com.sona.core.common.model.Artist` |
 | `PlaylistDto` | `com.sona.core.common.model.Playlist` |
-| `CommentDto` | используется напрямую в API-слое |
+| `CommentDto` | `com.sona.core.common.model.Comment` |
+| `MeDto` | `com.sona.core.common.model.Artist` (OAuth `/me`) |
 
 Мапперы:
 
@@ -308,13 +310,25 @@ fun TrackDto.toDomainOrNull(): Track? {
 | Метод репозитория | API |
 |---|---|
 | `getTrending(genre, time, limit, offset)` | `TrackApi.getTrendingTracks` |
-| `search(query, limit)` | `TrackApi.searchTracks` + `UserApi.searchUsers` + `PlaylistApi.searchPlaylists` |
+| `getUndergroundTrending(limit, offset)` | `TrackApi.getUndergroundTrendingTracks` |
+| `search(query, limit)` | `SearchApi.search` (+ резервные `TrackApi` / `UserApi` / `PlaylistApi`) |
+| `searchSuggestions(query, limit)` | `SearchApi.autocomplete` |
 | `getTrack(trackId)` | `TrackApi.getTrack` |
+| `getRelatedTracks(trackId, limit, offset)` | `TrackApi.getRelatedTracks` |
+| `getTrackComments(trackId, limit, offset)` | `TrackApi.getTrackComments` |
 | `getUser(userId)` | `UserApi.getUser` |
 | `getUserTracks(userId)` | `UserApi.getUserTracks` |
+| `getUserPlaylists(userId, limit, offset)` | `UserApi.getUserPlaylists` |
+| `getUserFavorites(userId, limit, offset)` | `UserApi.getUserFavorites` |
 | `getPlaylist(playlistId)` | `PlaylistApi.getPlaylist` |
 | `getPlaylistTracks(playlistId)` | `PlaylistApi.getPlaylistTracks` |
+| `getTrendingPlaylists(time, limit, offset)` | `PlaylistApi.getTrendingPlaylists` |
 | `getCurrentUser()` | `UserApi.getCurrentUser` |
+
+OAuth-сценарий (`AudiusAuthRepositoryImpl`) использует `OAuthApi`:
+`/v1/oauth/authorize` (PKCE + `response_mode=query`), `/v1/oauth/token`,
+`/v1/oauth/revoke` и `/v1/me`. Токен сохраняется в `SettingsRepository` и
+автоматически подставляется `AuthInterceptor` как `Authorization: Bearer`.
 
 Все вызовы:
 

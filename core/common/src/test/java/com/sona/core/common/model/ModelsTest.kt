@@ -126,8 +126,8 @@ class ModelsTest {
 
         assertEquals(names.size, names.distinct().size)
         assertEquals(12, Genres.all.size)
-        assertEquals("Lo-Fi", Genres.byName("lo-fi")?.name)
-        assertEquals("Lo-Fi", Genres.byName("LO-FI")?.name)
+        assertEquals("Рок", Genres.byName("рок")?.name)
+        assertEquals("Рок", Genres.byName("РОК")?.name)
         assertNull(Genres.byName("Polka"))
         assertNull(Genres.byName(null))
         assertTrue(Genres.all.all { it.emoji.isNotBlank() })

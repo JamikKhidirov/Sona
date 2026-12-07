@@ -1,5 +1,7 @@
 package com.sona.feature.favorites.api
 
-object FavoritesDestination {
-    const val ROUTE: String = "favorites"
-}
+import kotlinx.serialization.Serializable
+
+/** Type-safe destination for the Favorites tab. */
+@Serializable
+data object FavoritesDestination

@@ -46,15 +46,15 @@ class FormattersTest {
 
     @Test
     fun greeting_maps_every_hour_bucket() {
-        assertEquals("Late night sounds", greetingForHour(0))
-        assertEquals("Late night sounds", greetingForHour(4))
-        assertEquals("Good morning", greetingForHour(5))
-        assertEquals("Good morning", greetingForHour(11))
-        assertEquals("Good afternoon", greetingForHour(12))
-        assertEquals("Good afternoon", greetingForHour(17))
-        assertEquals("Good evening", greetingForHour(18))
-        assertEquals("Good evening", greetingForHour(22))
-        assertEquals("Late night sounds", greetingForHour(23))
+        assertEquals("Звуки поздней ночи", greetingForHour(0))
+        assertEquals("Звуки поздней ночи", greetingForHour(4))
+        assertEquals("Доброе утро", greetingForHour(5))
+        assertEquals("Доброе утро", greetingForHour(11))
+        assertEquals("Добрый день", greetingForHour(12))
+        assertEquals("Добрый день", greetingForHour(17))
+        assertEquals("Добрый вечер", greetingForHour(18))
+        assertEquals("Добрый вечер", greetingForHour(22))
+        assertEquals("Звуки поздней ночи", greetingForHour(23))
     }
 
     @Test
@@ -63,10 +63,10 @@ class FormattersTest {
 
         assertTrue(
             greeting in setOf(
-                "Good morning",
-                "Good afternoon",
-                "Good evening",
-                "Late night sounds",
+                "Доброе утро",
+                "Добрый день",
+                "Добрый вечер",
+                "Звуки поздней ночи",
             ),
         )
     }

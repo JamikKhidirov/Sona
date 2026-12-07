@@ -17,12 +17,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavType
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.navigation.toRoute
 import com.sona.core.ui.component.MiniPlayer
 import com.sona.core.ui.component.SonaBackground
 import com.sona.core.ui.theme.SonaTheme
@@ -34,6 +35,7 @@ import com.sona.feature.home.api.HomeDestination
 import com.sona.feature.home.impl.presentation.HomeRoute
 import com.sona.feature.musiclist.api.MusicListDestination
 import com.sona.feature.musiclist.impl.presentation.MusicListRoute
+import com.sona.feature.navigation.impl.presentation.components.SonaBottomBar
 import com.sona.feature.player.api.PlayerDestination
 import com.sona.feature.player.impl.presentation.PlayerIntent
 import com.sona.feature.player.impl.presentation.PlayerScreen
@@ -46,13 +48,12 @@ import com.sona.feature.settings.api.SettingsDestination
 import com.sona.feature.settings.impl.presentation.SettingsRoute
 import com.sona.feature.splashscreen.api.SplashDestination
 import com.sona.feature.splashscreen.impl.presentation.SplashScreen
-import com.sona.feature.navigation.impl.presentation.components.SonaBottomBar
 
-private val topLevelRoutes = setOf(
-    HomeDestination.ROUTE,
-    SearchDestination.ROUTE,
-    FavoritesDestination.ROUTE,
-    ProfileDestination.ROUTE,
+private val topLevelDestinations = setOf(
+    HomeDestination::class,
+    SearchDestination::class,
+    FavoritesDestination::class,
+    ProfileDestination::class,
 )
 
 @Composable
@@ -69,36 +70,43 @@ fun SonaApp(
         val playerState by playerViewModel.state.collectAsStateWithLifecycle()
 
         val currentEntry by navController.currentBackStackEntryAsState()
-        val currentRoute = currentEntry?.destination?.route
-        val showBottomBar = currentRoute in topLevelRoutes
-        val showMiniPlayer = playerState.track != null &&
-                currentRoute != PlayerDestination.ROUTE &&
-                currentRoute != SplashDestination.ROUTE
+        val currentDestination: NavDestination? = currentEntry?.destination
 
-        fun navigateTopLevel(route: String) {
-            if (route == currentRoute) return
-            navController.navigate(route) {
-                popUpTo(HomeDestination.ROUTE) { saveState = true }
+        val showBottomBar = currentDestination?.let { destination ->
+            topLevelDestinations.any { destination.hasRoute(it) }
+        } == true
+        val showMiniPlayer = playerState.track != null &&
+                currentDestination?.hasRoute(PlayerDestination::class) != true &&
+                currentDestination?.hasRoute(SplashDestination::class) != true
+
+        fun navigateTopLevel(destination: Any) {
+            navController.navigate(destination) {
+                popUpTo<HomeDestination> { saveState = true }
                 launchSingleTop = true
                 restoreState = true
             }
         }
 
+        fun openTrack(trackId: String) {
+            navController.navigate(DetailMusicDestination(trackId = trackId))
+        }
+
+        fun openCollection(source: String, id: String, title: String) {
+            navController.navigate(
+                MusicListDestination(source = source, id = id, title = title),
+            )
+        }
+
         SonaBackground(modifier = modifier.fillMaxSize()) {
-            // ✅ ИСПРАВЛЕНИЕ: Box вместо Column с weight(1f)
             Box(modifier = Modifier.fillMaxSize()) {
                 NavHost(
                     navController = navController,
-                    startDestination = SplashDestination.ROUTE,
+                    startDestination = SplashDestination,
                     modifier = Modifier
                         .fillMaxSize()
-                        // Отступ снизу под панели (чтобы контент не перекрывался)
                         .padding(
-                            bottom = (
-                                    if (showMiniPlayer) 72.dp else 0.dp
-                                    ) + (
-                                    if (showBottomBar) 80.dp else 0.dp
-                                    )
+                            bottom = (if (showMiniPlayer) 72.dp else 0.dp) +
+                                    (if (showBottomBar) 80.dp else 0.dp),
                         ),
                     enterTransition = {
                         fadeIn(animationSpec = tween(260)) +
@@ -114,138 +122,89 @@ fun SonaApp(
                                 slideOutHorizontally(animationSpec = tween(220)) { it / 14 }
                     },
                 ) {
-                    composable(SplashDestination.ROUTE) {
+                    composable<SplashDestination> {
                         SplashScreen(
                             onFinished = {
-                                navController.navigate(HomeDestination.ROUTE) {
-                                    popUpTo(SplashDestination.ROUTE) { inclusive = true }
+                                navController.navigate(HomeDestination) {
+                                    popUpTo<SplashDestination> { inclusive = true }
                                     launchSingleTop = true
                                 }
                             },
                         )
                     }
 
-                    composable(HomeDestination.ROUTE) {
+                    composable<HomeDestination> {
                         HomeRoute(
                             viewModelFactory = viewModelFactory,
-                            onOpenTrack = { trackId ->
-                                navController.navigate(DetailMusicDestination.createRoute(trackId))
-                            },
-                            onOpenList = { source, id, title ->
-                                navController.navigate(
-                                    MusicListDestination.createRoute(source, id, title),
-                                )
-                            },
-                            onOpenSearch = { navigateTopLevel(SearchDestination.ROUTE) },
-                            onOpenSettings = { navController.navigate(SettingsDestination.ROUTE) },
+                            onOpenTrack = ::openTrack,
+                            onOpenList = ::openCollection,
+                            onOpenSearch = { navigateTopLevel(SearchDestination) },
+                            onOpenSettings = { navController.navigate(SettingsDestination) },
                         )
                     }
 
-                    composable(SearchDestination.ROUTE) {
+                    composable<SearchDestination> {
                         SearchRoute(
                             viewModelFactory = viewModelFactory,
-                            onOpenTrack = { trackId ->
-                                navController.navigate(DetailMusicDestination.createRoute(trackId))
-                            },
+                            onOpenTrack = ::openTrack,
                             onOpenArtist = { id, name ->
-                                navController.navigate(
-                                    MusicListDestination.createRoute("artist", id, name),
-                                )
+                                openCollection("artist", id, name)
                             },
                             onOpenPlaylist = { id, name ->
-                                navController.navigate(
-                                    MusicListDestination.createRoute("playlist", id, name),
-                                )
+                                openCollection("playlist", id, name)
                             },
                         )
                     }
 
-                    composable(FavoritesDestination.ROUTE) {
+                    composable<FavoritesDestination> {
                         FavoritesRoute(
                             viewModelFactory = viewModelFactory,
-                            onOpenTrack = { trackId ->
-                                navController.navigate(DetailMusicDestination.createRoute(trackId))
-                            },
+                            onOpenTrack = ::openTrack,
                         )
                     }
 
-                    composable(ProfileDestination.ROUTE) {
+                    composable<ProfileDestination> {
                         ProfileRoute(
                             viewModelFactory = viewModelFactory,
-                            onOpenTrack = { trackId ->
-                                navController.navigate(DetailMusicDestination.createRoute(trackId))
-                            },
-                            onOpenSettings = { navController.navigate(SettingsDestination.ROUTE) },
-                            onOpenFavorites = { navigateTopLevel(FavoritesDestination.ROUTE) },
+                            onOpenTrack = ::openTrack,
+                            onOpenSettings = { navController.navigate(SettingsDestination) },
+                            onOpenFavorites = { navigateTopLevel(FavoritesDestination) },
                         )
                     }
 
-                    composable(SettingsDestination.ROUTE) {
+                    composable<SettingsDestination> {
                         SettingsRoute(
                             viewModelFactory = viewModelFactory,
                             onBack = { navController.popBackStack() },
                         )
                     }
 
-                    composable(
-                        route = DetailMusicDestination.ROUTE,
-                        arguments = listOf(
-                            navArgument(DetailMusicDestination.ARG_TRACK_ID) {
-                                type = NavType.StringType
-                            },
-                        ),
-                    ) { entry ->
-                        val trackId = entry.arguments
-                            ?.getString(DetailMusicDestination.ARG_TRACK_ID)
-                            .orEmpty()
+                    composable<DetailMusicDestination> { entry ->
+                        val destination = entry.toRoute<DetailMusicDestination>()
                         DetailMusicRoute(
                             viewModelFactory = viewModelFactory,
-                            trackId = trackId,
+                            trackId = destination.trackId,
                             onBack = { navController.popBackStack() },
-                            onOpenTrack = { id ->
-                                navController.navigate(DetailMusicDestination.createRoute(id))
-                            },
+                            onOpenTrack = ::openTrack,
                             onOpenArtist = { id, name ->
-                                navController.navigate(
-                                    MusicListDestination.createRoute("artist", id, name),
-                                )
+                                openCollection("artist", id, name)
                             },
                         )
                     }
 
-                    composable(
-                        route = MusicListDestination.ROUTE,
-                        arguments = listOf(
-                            navArgument(MusicListDestination.ARG_SOURCE) {
-                                type = NavType.StringType
-                                defaultValue = "trending"
-                            },
-                            navArgument(MusicListDestination.ARG_ID) {
-                                type = NavType.StringType
-                                defaultValue = "all"
-                            },
-                            navArgument(MusicListDestination.ARG_TITLE) {
-                                type = NavType.StringType
-                                defaultValue = "Collection"
-                            },
-                        ),
-                    ) { entry ->
-                        val arguments = entry.arguments
+                    composable<MusicListDestination> { entry ->
+                        val destination = entry.toRoute<MusicListDestination>()
                         MusicListRoute(
                             viewModelFactory = viewModelFactory,
-                            source = arguments?.getString(MusicListDestination.ARG_SOURCE)
-                                ?: "trending",
-                            id = arguments?.getString(MusicListDestination.ARG_ID) ?: "all",
-                            title = arguments?.getString(MusicListDestination.ARG_TITLE)
-                                ?: "Collection",
+                            source = destination.source,
+                            id = destination.id,
+                            title = destination.title,
                             onBack = { navController.popBackStack() },
-                            onOpenTrack = { trackId ->
-                                navController.navigate(DetailMusicDestination.createRoute(trackId))
-                            },
+                            onOpenTrack = ::openTrack,
                         )
                     }
 
-                    composable(PlayerDestination.ROUTE) {
+                    composable<PlayerDestination> {
                         PlayerScreen(
                             viewModel = playerViewModel,
                             onBack = { navController.popBackStack() },
@@ -253,10 +212,7 @@ fun SonaApp(
                     }
                 }
 
-                // ✅ Нижние панели выровнены по нижнему краю
-                Column(
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                ) {
+                Column(modifier = Modifier.align(Alignment.BottomCenter)) {
                     if (showMiniPlayer) {
                         MiniPlayer(
                             track = playerState.track,
@@ -267,7 +223,7 @@ fun SonaApp(
                             },
                             onNext = { playerViewModel.onIntent(PlayerIntent.Next) },
                             onOpen = {
-                                navController.navigate(PlayerDestination.ROUTE) {
+                                navController.navigate(PlayerDestination) {
                                     launchSingleTop = true
                                 }
                             },
@@ -276,8 +232,8 @@ fun SonaApp(
 
                     if (showBottomBar) {
                         SonaBottomBar(
-                            currentRoute = currentRoute,
-                            onNavigate = { route -> navigateTopLevel(route) },
+                            currentDestination = currentDestination,
+                            onNavigate = ::navigateTopLevel,
                         )
                     }
                 }

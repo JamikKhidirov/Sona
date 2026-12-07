@@ -30,9 +30,13 @@ class SettingsRepositoryImpl @Inject constructor(
     private val dataStore = context.sonaDataStore
     private val themeKey = stringPreferencesKey(PreferenceKeys.THEME_MODE)
     private val tokenKey = stringPreferencesKey(PreferenceKeys.API_TOKEN)
+    private val refreshTokenKey = stringPreferencesKey(PreferenceKeys.OAUTH_REFRESH_TOKEN)
 
     @Volatile
     private var cachedToken: String? = null
+
+    @Volatile
+    private var cachedRefreshToken: String? = null
 
     override val settings: Flow<AppSettings> = dataStore.data.map { preferences ->
         AppSettings(
@@ -46,6 +50,11 @@ class SettingsRepositoryImpl @Inject constructor(
     init {
         appScope.launch(dispatchers.io) {
             settings.collect { cachedToken = it.apiToken.takeIf(String::isNotBlank) }
+        }
+        appScope.launch(dispatchers.io) {
+            dataStore.data.collect { preferences ->
+                cachedRefreshToken = preferences[refreshTokenKey]?.takeIf(String::isNotBlank)
+            }
         }
     }
 
@@ -62,4 +71,18 @@ class SettingsRepositoryImpl @Inject constructor(
             if (normalized.isBlank()) preferences.remove(tokenKey) else preferences[tokenKey] = normalized
         }
     }
+
+    override suspend fun setRefreshToken(token: String) {
+        val normalized = token.trim()
+        cachedRefreshToken = normalized.takeIf(String::isNotBlank)
+        dataStore.edit { preferences ->
+            if (normalized.isBlank()) {
+                preferences.remove(refreshTokenKey)
+            } else {
+                preferences[refreshTokenKey] = normalized
+            }
+        }
+    }
+
+    override suspend fun refreshToken(): String? = cachedRefreshToken
 }

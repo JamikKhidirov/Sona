@@ -6,7 +6,9 @@ import com.sona.core.audio.AudioPlayer
 
 import com.sona.core.common.domain.usecase.library.ObserveFavoriteIds
 import com.sona.core.common.domain.usecase.library.ToggleFavorite
+import com.sona.core.common.domain.usecase.music.GetTrendingPlaylists
 import com.sona.core.common.domain.usecase.music.GetTrendingTracks
+import com.sona.core.common.domain.usecase.music.GetUndergroundTracks
 import com.sona.core.common.model.Track
 import model.HomeEffect
 import intent.HomeIntent
@@ -25,6 +27,8 @@ import javax.inject.Inject
 
 class HomeViewModel @Inject constructor(
     private val getTrendingTracks: GetTrendingTracks,
+    private val getUndergroundTracks: GetUndergroundTracks,
+    private val getTrendingPlaylists: GetTrendingPlaylists,
     private val observeFavoriteIds: ObserveFavoriteIds,
     private val toggleFavorite: ToggleFavorite,
     private val audioPlayer: AudioPlayer,
@@ -55,6 +59,8 @@ class HomeViewModel @Inject constructor(
             .launchIn(viewModelScope)
 
         load(genre = null)
+        loadUnderground()
+        loadPlaylists()
     }
 
     fun onIntent(intent: HomeIntent) {
@@ -75,7 +81,25 @@ class HomeViewModel @Inject constructor(
                 )
             }
             HomeIntent.PlayFeatured -> _state.value.featured?.let(::play)
-            HomeIntent.Retry -> load(_state.value.selectedGenre)
+            HomeIntent.Retry -> {
+                load(_state.value.selectedGenre)
+                loadUnderground()
+                loadPlaylists()
+            }
+        }
+    }
+
+    private fun loadUnderground() {
+        viewModelScope.launch {
+            getUndergroundTracks(limit = 20)
+                .onSuccess { tracks -> _state.update { it.copy(underground = tracks) } }
+        }
+    }
+
+    private fun loadPlaylists() {
+        viewModelScope.launch {
+            getTrendingPlaylists(limit = 20)
+                .onSuccess { playlists -> _state.update { it.copy(playlists = playlists) } }
         }
     }
 

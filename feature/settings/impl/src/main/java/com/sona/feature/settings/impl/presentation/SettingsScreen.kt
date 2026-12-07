@@ -1,5 +1,7 @@
 package com.sona.feature.settings.impl.presentation
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,11 +68,15 @@ fun SettingsRoute(
     val viewModel: SettingsViewModel = viewModel(factory = viewModelFactory)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
                 is SettingsEffect.Message -> snackbarHostState.showSnackbar(effect.text)
+                is SettingsEffect.OpenBrowser -> runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(effect.url)))
+                }
             }
         }
     }
@@ -180,6 +186,39 @@ private fun SettingsScreen(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(18.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = { onIntent(SettingsIntent.SignInWithAudius) },
+                        enabled = !state.isAuthLoading,
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                    ) {
+                        Text(
+                            if (state.settings.isSignedIn) "Войти снова"
+                            else "Войти через Audius",
+                        )
+                    }
+                    if (state.settings.isSignedIn) {
+                        OutlinedButton(
+                            onClick = { onIntent(SettingsIntent.SignOut) },
+                            enabled = !state.isAuthLoading,
+                            shape = RoundedCornerShape(50),
+                        ) {
+                            Text("Выйти")
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "OAuth 2.0 + PKCE. Для доступа к профилю достаточно имени " +
+                        "приложения; для действий от имени пользователя нужен API-ключ Audius.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier

@@ -1,12 +1,14 @@
 package com.sona.feature.settings.impl.presentation
 
+import com.sona.core.common.auth.AudiusAuthRepository
 import com.sona.core.common.domain.model.AppSettings
 import com.sona.core.common.domain.repository.LibraryRepository
 import com.sona.core.common.domain.repository.SettingsRepository
 import com.sona.core.common.domain.usecase.library.ClearLibrary
-import com.sona.core.common.domain.usecase.ObserveSettings
+import com.sona.core.common.domain.usecase.settings.ObserveSettings
 import com.sona.core.common.domain.usecase.settings.SetApiToken
-import com.sona.core.common.domain.usecase.SetThemeMode
+import com.sona.core.common.domain.usecase.settings.SetThemeMode
+import com.sona.core.common.model.Artist
 import com.sona.core.common.model.ThemeMode
 import com.sona.core.common.model.Track
 import com.sona.core.data.DeviceSnapshot
@@ -36,12 +38,14 @@ class SettingsViewModelTest {
     private val settingsRepository = FakeSettingsRepository()
     private val libraryRepository = FakeLibraryRepository()
     private val deviceProvider = FakeDeviceSnapshotProvider()
+    private val authRepository = FakeAudiusAuthRepository()
 
     private fun viewModel() = SettingsViewModel(
         observeSettings = ObserveSettings(settingsRepository),
         setThemeMode = SetThemeMode(settingsRepository),
         setApiToken = SetApiToken(settingsRepository),
         clearLibrary = ClearLibrary(libraryRepository),
+        audiusAuthRepository = authRepository,
         deviceInfoCollector = deviceProvider,
     )
 
@@ -200,6 +204,10 @@ class SettingsViewModelTest {
         override suspend fun setApiToken(token: String) {
             lastToken = token
         }
+
+        override suspend fun setRefreshToken(token: String) = Unit
+
+        override suspend fun refreshToken(): String? = null
     }
 
     private class FakeLibraryRepository : LibraryRepository {
@@ -226,5 +234,23 @@ class SettingsViewModelTest {
             calls++
             throw IllegalStateException("device unavailable")
         }
+    }
+
+    private class FakeAudiusAuthRepository : AudiusAuthRepository {
+        var signOutCalls = 0
+
+        override suspend fun createAuthorizationUrl(): Result<String> =
+            Result.success("https://api.audius.co/v1/oauth/authorize?state=test")
+
+        override suspend fun completeAuthorization(code: String, state: String): Result<Unit> =
+            Result.success(Unit)
+
+        override suspend fun signOut(): Result<Unit> {
+            signOutCalls++
+            return Result.success(Unit)
+        }
+
+        override suspend fun currentProfile(): Result<Artist> =
+            Result.success(Artist(id = "u1", handle = "sona", name = "Sona"))
     }
 }

@@ -31,28 +31,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
 import com.sona.feature.favorites.api.FavoritesDestination
 import com.sona.feature.home.api.HomeDestination
 import com.sona.feature.profile.api.ProfileDestination
 import com.sona.feature.searchmusic.api.SearchDestination
 
 private data class BottomBarItem(
-    val route: String,
+    val destination: Any,
+    val routeClass: kotlin.reflect.KClass<*>,
     val label: String,
     val icon: ImageVector,
 )
 
 private val items = listOf(
-    BottomBarItem(HomeDestination.ROUTE, "Дом", Icons.Rounded.Home),
-    BottomBarItem(SearchDestination.ROUTE, "Поиск", Icons.Rounded.Search),
-    BottomBarItem(FavoritesDestination.ROUTE, "Лайки", Icons.Rounded.Favorite),
-    BottomBarItem(ProfileDestination.ROUTE, "Профиль", Icons.Rounded.Person),
+    BottomBarItem(HomeDestination, HomeDestination::class, "Дом", Icons.Rounded.Home),
+    BottomBarItem(SearchDestination, SearchDestination::class, "Поиск", Icons.Rounded.Search),
+    BottomBarItem(FavoritesDestination, FavoritesDestination::class, "Лайки", Icons.Rounded.Favorite),
+    BottomBarItem(ProfileDestination, ProfileDestination::class, "Профиль", Icons.Rounded.Person),
 )
 
 @Composable
 fun SonaBottomBar(
-    currentRoute: String?,
-    onNavigate: (String) -> Unit,
+    currentDestination: NavDestination?,
+    onNavigate: (Any) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -73,7 +76,7 @@ fun SonaBottomBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { item ->
-                val selected = currentRoute == item.route
+                val selected = currentDestination?.hasRoute(item.routeClass) == true
                 val tint by animateColorAsState(
                     targetValue = if (selected) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -87,7 +90,7 @@ fun SonaBottomBar(
                             if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                             else Color.Transparent,
                         )
-                        .clickable { onNavigate(item.route) }
+                        .clickable { onNavigate(item.destination) }
                         .padding(vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {

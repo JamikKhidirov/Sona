@@ -5,8 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.sona.core.audio.AudioPlayer
 import com.sona.core.common.domain.usecase.library.ObserveFavorites
 import com.sona.core.common.domain.usecase.library.ToggleFavorite
+import com.sona.core.common.domain.usecase.music.GetRelatedTracks
 import com.sona.core.common.domain.usecase.music.GetTrack
-import com.sona.core.common.domain.usecase.music.GetTrendingTracks
+import com.sona.core.common.domain.usecase.music.GetTrackComments
 import com.sona.core.common.model.Track
 import intent.DetailMusicIntent
 import kotlinx.coroutines.Job
@@ -25,7 +26,8 @@ import javax.inject.Inject
 
 class DetailMusicViewModel @Inject constructor(
     private val getTrack: GetTrack,
-    private val getTrendingTracks: GetTrendingTracks,
+    private val getRelatedTracks: GetRelatedTracks,
+    private val getTrackComments: GetTrackComments,
     private val observeFavorites: ObserveFavorites,
     private val toggleFavorite: ToggleFavorite,
     private val audioPlayer: AudioPlayer,
@@ -115,6 +117,7 @@ class DetailMusicViewModel @Inject constructor(
                         )
                     }
                     loadRelated(track)
+                    loadComments(track)
                 }
                 .onFailure { throwable ->
                     _state.update {
@@ -128,11 +131,22 @@ class DetailMusicViewModel @Inject constructor(
     }
 
     private suspend fun loadRelated(track: Track) {
-        getTrendingTracks(genre = track.genre, limit = 12)
+        getRelatedTracks(trackId = track.id, limit = 12)
             .onSuccess { tracks ->
                 _state.update {
                     it.copy(related = tracks.filterNot { related -> related.id == track.id }.take(10))
                 }
+            }
+    }
+
+    private suspend fun loadComments(track: Track) {
+        _state.update { it.copy(isCommentsLoading = true) }
+        getTrackComments(trackId = track.id, limit = 25)
+            .onSuccess { comments ->
+                _state.update { it.copy(comments = comments, isCommentsLoading = false) }
+            }
+            .onFailure {
+                _state.update { it.copy(isCommentsLoading = false) }
             }
     }
 }

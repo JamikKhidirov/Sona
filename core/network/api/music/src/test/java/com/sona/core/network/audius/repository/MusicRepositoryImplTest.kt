@@ -5,6 +5,7 @@ import com.google.gson.JsonElement
 import com.sona.core.common.coroutines.DispatcherProvider
 import com.sona.core.common.model.Track
 import com.sona.core.network.audius.api.PlaylistApi
+import com.sona.core.network.audius.api.SearchApi
 import com.sona.core.network.audius.api.TrackApi
 import com.sona.core.network.audius.api.UserApi
 import com.sona.core.network.audius.dto.AudiusEnvelope
@@ -46,10 +47,12 @@ class MusicRepositoryImplTest {
     private val trackApi = FakeTrackApi()
     private val userApi = FakeUserApi()
     private val playlistApi = FakePlaylistApi()
+    private val searchApi = FakeSearchApi()
     private val repository = MusicRepositoryImpl(
         trackApi = trackApi,
         playlistApi = playlistApi,
         userApi = userApi,
+        searchApi = searchApi,
         gson = gson,
         dispatchers = dispatchers,
     )
@@ -229,6 +232,63 @@ class MusicRepositoryImplTest {
         assertTrue(repository.getCurrentUser().isFailure)
     }
 
+    @Test
+    fun get_underground_trending_maps_tracks() = runTest {
+        trackApi.underground = AudiusEnvelope(
+            data = listOf(TrackDto(id = "u1", title = "Hidden gem")),
+        )
+
+        val tracks = repository.getUndergroundTrending(limit = 10).getOrThrow()
+
+        assertEquals(listOf("u1"), tracks.map(Track::id))
+    }
+
+    @Test
+    fun get_related_tracks_uses_endpoint() = runTest {
+        trackApi.related = AudiusEnvelope(
+            data = listOf(TrackDto(id = "r1", title = "Related")),
+        )
+
+        val tracks = repository.getRelatedTracks("t1", limit = 5).getOrThrow()
+
+        assertEquals(listOf("r1"), tracks.map(Track::id))
+        assertEquals("t1", trackApi.lastRelatedTrackId)
+    }
+
+    @Test
+    fun get_track_comments_maps_messages() = runTest {
+        trackApi.comments = AudiusEnvelope(
+            data = listOf(CommentDto(id = "c1", message = "Nice")),
+        )
+
+        val comments = repository.getTrackComments("t1").getOrThrow()
+
+        assertEquals(listOf("c1"), comments.map { it.id })
+        assertEquals(listOf("Nice"), comments.map { it.message })
+    }
+
+    @Test
+    fun search_suggestions_reads_autocomplete_payload() = runTest {
+        searchApi.autocompleteResult = AudiusEnvelope(
+            data = gson.toJsonTree(listOf("lofi beats", "lofi radio")),
+        )
+
+        val suggestions = repository.searchSuggestions("lofi", limit = 5).getOrThrow()
+
+        assertEquals(listOf("lofi beats", "lofi radio"), suggestions)
+    }
+
+    @Test
+    fun get_trending_playlists_maps_playlists() = runTest {
+        playlistApi.trendingPlaylists = AudiusEnvelope(
+            data = listOf(PlaylistDto(id = "p1", playlistName = "Top")),
+        )
+
+        val playlists = repository.getTrendingPlaylists(limit = 5).getOrThrow()
+
+        assertEquals(listOf("p1"), playlists.map { it.id })
+    }
+
     // region fakes
 
     private class FakeTrackApi : TrackApi {
@@ -236,6 +296,10 @@ class MusicRepositoryImplTest {
         var trendingError: Throwable? = null
         var search: AudiusEnvelope<List<TrackDto>> = AudiusEnvelope(emptyList())
         var searchError: Throwable? = null
+        var underground: AudiusEnvelope<List<TrackDto>> = AudiusEnvelope(emptyList())
+        var related: AudiusEnvelope<List<TrackDto>> = AudiusEnvelope(emptyList())
+        var comments: AudiusEnvelope<List<CommentDto>> = AudiusEnvelope(emptyList())
+        var lastRelatedTrackId: String? = null
         var track: AudiusEnvelope<TrackDto> = AudiusEnvelope()
         var lastAppName: String? = null
         var lastGenre: String? = null
@@ -265,7 +329,7 @@ class MusicRepositoryImplTest {
             appName: String,
             limit: Int,
             offset: Int,
-        ): AudiusEnvelope<List<TrackDto>> = error("unused")
+        ): AudiusEnvelope<List<TrackDto>> = underground
 
         override suspend fun getTrendingTrackIds(
             appName: String,
@@ -309,7 +373,10 @@ class MusicRepositoryImplTest {
             appName: String,
             limit: Int,
             offset: Int,
-        ): AudiusEnvelope<List<TrackDto>> = error("unused")
+        ): AudiusEnvelope<List<TrackDto>> {
+            lastRelatedTrackId = trackId
+            return related
+        }
 
         override suspend fun getTrackRemixes(
             trackId: String,
@@ -328,7 +395,7 @@ class MusicRepositoryImplTest {
             appName: String,
             limit: Int,
             offset: Int,
-        ): AudiusEnvelope<List<CommentDto>> = error("unused")
+        ): AudiusEnvelope<List<CommentDto>> = comments
 
         override suspend fun postTrackComment(
             trackId: String,
@@ -518,6 +585,7 @@ class MusicRepositoryImplTest {
         var searchError: Throwable? = null
         var playlist: AudiusEnvelope<JsonElement> = AudiusEnvelope()
         var playlistTracks: AudiusEnvelope<List<TrackDto>> = AudiusEnvelope(emptyList())
+        var trendingPlaylists: AudiusEnvelope<List<PlaylistDto>> = AudiusEnvelope(emptyList())
         var lastPlaylistId: String? = null
         var lastLimit: Int? = null
 
@@ -561,7 +629,7 @@ class MusicRepositoryImplTest {
             time: String,
             limit: Int,
             offset: Int,
-        ): AudiusEnvelope<List<PlaylistDto>> = error("unused")
+        ): AudiusEnvelope<List<PlaylistDto>> = trendingPlaylists
 
         override suspend fun getPlaylistFavorites(
             playlistId: String,
@@ -593,6 +661,33 @@ class MusicRepositoryImplTest {
 
         override suspend fun deletePlaylist(playlistId: String, appName: String): Response<Unit> =
             error("unused")
+    }
+
+    private class FakeSearchApi : SearchApi {
+        var autocompleteResult: AudiusEnvelope<JsonElement> = AudiusEnvelope()
+
+        override suspend fun search(
+            query: String,
+            appName: String,
+            genre: String?,
+            mood: String?,
+            limit: Int,
+            offset: Int,
+        ): AudiusEnvelope<JsonElement> = error("unused")
+
+        override suspend fun searchFull(
+            query: String,
+            appName: String,
+            limit: Int,
+            offset: Int,
+            kind: String?,
+        ): AudiusEnvelope<JsonElement> = error("unused")
+
+        override suspend fun autocomplete(
+            query: String,
+            appName: String,
+            limit: Int,
+        ): AudiusEnvelope<JsonElement> = autocompleteResult
     }
 
     // endregion

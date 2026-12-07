@@ -1,14 +1,19 @@
 package com.sona.feature.detailmusic.impl.presentation
 
+import intent.DetailMusicIntent
+import model.DetailMusicEffect
+
 import com.sona.core.audio.AudioPlayer
 import com.sona.core.audio.PlayerState
 import com.sona.core.common.domain.repository.LibraryRepository
 import com.sona.core.common.domain.repository.MusicRepository
-import com.sona.core.common.domain.usecase.GetTrack
-import com.sona.core.common.domain.usecase.GetTrendingTracks
+import com.sona.core.common.domain.usecase.music.GetRelatedTracks
+import com.sona.core.common.domain.usecase.music.GetTrack
+import com.sona.core.common.domain.usecase.music.GetTrackComments
 import com.sona.core.common.domain.usecase.library.ObserveFavorites
 import com.sona.core.common.domain.usecase.library.ToggleFavorite
 import com.sona.core.common.model.Artist
+import com.sona.core.common.model.Comment
 import com.sona.core.common.model.Playlist
 import com.sona.core.common.model.SearchResult
 import com.sona.core.common.model.Track
@@ -48,7 +53,8 @@ class DetailMusicViewModelTest {
 
     private fun viewModel() = DetailMusicViewModel(
         getTrack = GetTrack(musicRepository),
-        getTrendingTracks = GetTrendingTracks(musicRepository),
+        getRelatedTracks = GetRelatedTracks(musicRepository),
+        getTrackComments = GetTrackComments(musicRepository),
         observeFavorites = ObserveFavorites(libraryRepository),
         toggleFavorite = ToggleFavorite(libraryRepository),
         audioPlayer = audioPlayer,
@@ -57,7 +63,7 @@ class DetailMusicViewModelTest {
     @Test
     fun load_sets_track_and_related_without_duplicates() = runTest(mainDispatcherRule.dispatcher) {
         musicRepository.track = Result.success(track)
-        musicRepository.trending = Result.success(related)
+        musicRepository.related = Result.success(related)
 
         val viewModel = viewModel()
         viewModel.onIntent(DetailMusicIntent.Load("t1"))
@@ -69,8 +75,23 @@ class DetailMusicViewModelTest {
         assertEquals(listOf("t2", "t3"), state.related.map(Track::id))
         assertNull(state.error)
         assertEquals("t1", musicRepository.lastTrackId)
-        assertEquals("Lo-Fi", musicRepository.lastGenre)
-        assertEquals(12, musicRepository.lastLimit)
+        assertEquals("t1", musicRepository.lastRelatedTrackId)
+        assertEquals(12, musicRepository.lastRelatedLimit)
+    }
+
+    @Test
+    fun load_publishes_comments_from_endpoint() = runTest(mainDispatcherRule.dispatcher) {
+        musicRepository.track = Result.success(track)
+        musicRepository.comments = Result.success(
+            listOf(Comment(id = "c1", message = "Nice")),
+        )
+
+        val viewModel = viewModel()
+        viewModel.onIntent(DetailMusicIntent.Load("t1"))
+        advanceUntilIdle()
+
+        assertEquals(listOf("c1"), viewModel.state.value.comments.map(Comment::id))
+        assertFalse(viewModel.state.value.isCommentsLoading)
     }
 
     @Test
@@ -85,7 +106,7 @@ class DetailMusicViewModelTest {
         assertFalse(viewModel.state.value.isLoading)
 
         musicRepository.track = Result.success(track)
-        musicRepository.trending = Result.success(emptyList())
+        musicRepository.related = Result.success(emptyList())
         viewModel.onIntent(DetailMusicIntent.Retry)
         advanceUntilIdle()
 
@@ -107,7 +128,7 @@ class DetailMusicViewModelTest {
     @Test
     fun loading_the_same_track_twice_is_ignored() = runTest(mainDispatcherRule.dispatcher) {
         musicRepository.track = Result.success(track)
-        musicRepository.trending = Result.success(emptyList())
+        musicRepository.related = Result.success(emptyList())
         val viewModel = viewModel()
 
         viewModel.onIntent(DetailMusicIntent.Load("t1"))
@@ -121,7 +142,7 @@ class DetailMusicViewModelTest {
     @Test
     fun favorites_flow_marks_track_as_favorite() = runTest(mainDispatcherRule.dispatcher) {
         musicRepository.track = Result.success(track)
-        musicRepository.trending = Result.success(emptyList())
+        musicRepository.related = Result.success(emptyList())
         val viewModel = viewModel()
         viewModel.onIntent(DetailMusicIntent.Load("t1"))
         advanceUntilIdle()
@@ -137,7 +158,7 @@ class DetailMusicViewModelTest {
     @Test
     fun play_starts_queue_with_track_then_related_tracks() = runTest(mainDispatcherRule.dispatcher) {
         musicRepository.track = Result.success(track)
-        musicRepository.trending = Result.success(related)
+        musicRepository.related = Result.success(related)
         val viewModel = viewModel()
         viewModel.onIntent(DetailMusicIntent.Load("t1"))
         advanceUntilIdle()
@@ -153,7 +174,7 @@ class DetailMusicViewModelTest {
     fun playing_the_current_track_toggles_instead_of_restarting() =
         runTest(mainDispatcherRule.dispatcher) {
             musicRepository.track = Result.success(track)
-            musicRepository.trending = Result.success(emptyList())
+            musicRepository.related = Result.success(emptyList())
             val viewModel = viewModel()
             viewModel.onIntent(DetailMusicIntent.Load("t1"))
             advanceUntilIdle()
@@ -170,7 +191,7 @@ class DetailMusicViewModelTest {
     @Test
     fun toggle_favorite_emits_saved_or_removed_message() = runTest(mainDispatcherRule.dispatcher) {
         musicRepository.track = Result.success(track)
-        musicRepository.trending = Result.success(emptyList())
+        musicRepository.related = Result.success(emptyList())
         val viewModel = viewModel()
         viewModel.onIntent(DetailMusicIntent.Load("t1"))
         advanceUntilIdle()
@@ -212,24 +233,27 @@ class DetailMusicViewModelTest {
 
     private class FakeMusicRepository : MusicRepository {
         var track: Result<Track> = Result.failure(IllegalStateException("not stubbed"))
-        var trending: Result<List<Track>> = Result.success(emptyList())
+        var related: Result<List<Track>> = Result.success(emptyList())
+        var comments: Result<List<Comment>> = Result.success(emptyList())
         var trackCalls = 0
         var lastTrackId: String? = null
-        var lastGenre: String? = null
-        var lastLimit: Int? = null
+        var lastRelatedTrackId: String? = null
+        var lastRelatedLimit: Int? = null
 
         override suspend fun getTrending(
             genre: String?,
             time: String,
             limit: Int,
             offset: Int,
-        ): Result<List<Track>> {
-            lastGenre = genre
-            lastLimit = limit
-            return trending
-        }
+        ): Result<List<Track>> = error("unused")
+
+        override suspend fun getUndergroundTrending(limit: Int, offset: Int): Result<List<Track>> =
+            error("unused")
 
         override suspend fun search(query: String, limit: Int): Result<SearchResult> = error("unused")
+
+        override suspend fun searchSuggestions(query: String, limit: Int): Result<List<String>> =
+            error("unused")
 
         override suspend fun getTrack(trackId: String): Result<Track> {
             trackCalls++
@@ -237,14 +261,48 @@ class DetailMusicViewModelTest {
             return track
         }
 
+        override suspend fun getRelatedTracks(
+            trackId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Track>> {
+            lastRelatedTrackId = trackId
+            lastRelatedLimit = limit
+            return related
+        }
+
+        override suspend fun getTrackComments(
+            trackId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Comment>> = comments
+
         override suspend fun getUser(userId: String): Result<Artist> = error("unused")
 
         override suspend fun getUserTracks(userId: String, limit: Int, offset: Int): Result<List<Track>> =
             error("unused")
 
+        override suspend fun getUserPlaylists(
+            userId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Playlist>> = error("unused")
+
+        override suspend fun getUserFavorites(
+            userId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Track>> = error("unused")
+
         override suspend fun getPlaylist(playlistId: String): Result<Playlist> = error("unused")
 
         override suspend fun getPlaylistTracks(playlistId: String): Result<List<Track>> = error("unused")
+
+        override suspend fun getTrendingPlaylists(
+            time: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Playlist>> = error("unused")
 
         override suspend fun getCurrentUser(): Result<Artist> = error("unused")
     }

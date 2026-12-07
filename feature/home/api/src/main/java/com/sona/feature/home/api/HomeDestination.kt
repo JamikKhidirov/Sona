@@ -1,5 +1,7 @@
 package com.sona.feature.home.api
 
-object HomeDestination {
-    const val ROUTE: String = "home"
-}
+import kotlinx.serialization.Serializable
+
+/** Type-safe destination for the Home tab. */
+@Serializable
+data object HomeDestination

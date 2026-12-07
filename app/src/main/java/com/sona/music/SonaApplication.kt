@@ -14,6 +14,7 @@ class SonaApplication : Application(), PlaybackServiceInjector {
     override fun onCreate() {
         super.onCreate()
         appComponent = DaggerAppComponent.factory().create(this)
+        appComponent.playbackConnection().connect()
     }
 
     override fun inject(service: PlaybackService) {

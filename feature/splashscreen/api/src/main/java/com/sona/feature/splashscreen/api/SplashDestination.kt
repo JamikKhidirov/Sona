@@ -1,5 +1,7 @@
 package com.sona.feature.splashscreen.api
 
-object SplashDestination {
-    const val ROUTE: String = "splash"
-}
+import kotlinx.serialization.Serializable
+
+/** Type-safe destination for the splash screen. */
+@Serializable
+data object SplashDestination

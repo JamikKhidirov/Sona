@@ -1,10 +1,15 @@
-package com.sona.feature.home.impl.presentation
+﻿package com.sona.feature.home.impl.presentation
+
+import intent.HomeIntent
+import model.HomeEffect
 
 import com.sona.core.audio.AudioPlayer
 import com.sona.core.audio.PlayerState
 import com.sona.core.common.domain.repository.LibraryRepository
 import com.sona.core.common.domain.repository.MusicRepository
-import com.sona.core.common.domain.usecase.GetTrendingTracks
+import com.sona.core.common.domain.usecase.music.GetTrendingPlaylists
+import com.sona.core.common.domain.usecase.music.GetTrendingTracks
+import com.sona.core.common.domain.usecase.music.GetUndergroundTracks
 import com.sona.core.common.domain.usecase.library.ObserveFavoriteIds
 import com.sona.core.common.domain.usecase.library.ToggleFavorite
 import com.sona.core.common.model.Artist
@@ -46,6 +51,8 @@ class HomeViewModelTest {
 
     private fun viewModel() = HomeViewModel(
         getTrendingTracks = GetTrendingTracks(musicRepository),
+        getUndergroundTracks = GetUndergroundTracks(musicRepository),
+        getTrendingPlaylists = GetTrendingPlaylists(musicRepository),
         observeFavoriteIds = ObserveFavoriteIds(libraryRepository),
         toggleFavorite = ToggleFavorite(libraryRepository),
         audioPlayer = audioPlayer,
@@ -77,7 +84,7 @@ class HomeViewModelTest {
         val viewModel = viewModel()
         advanceUntilIdle()
 
-        assertEquals("No tracks found for this vibe yet.", viewModel.state.value.error)
+        assertEquals("Пока не найдено ни одного трека, соответствующего этой атмосфере.", viewModel.state.value.error)
         assertNull(viewModel.state.value.featured)
     }
 
@@ -96,7 +103,7 @@ class HomeViewModelTest {
             viewModel.onIntent(HomeIntent.Retry)
             advanceUntilIdle()
 
-            assertEquals("Couldn't reach Audius. Check your connection.", viewModel.state.value.error)
+            assertEquals("Не удалось дозвониться до Audius. Проверьте соединение.", viewModel.state.value.error)
         }
 
     @Test
@@ -176,14 +183,14 @@ class HomeViewModelTest {
             advanceUntilIdle()
 
             assertEquals(tracks[0], libraryRepository.lastToggled)
-            assertEquals(listOf(HomeEffect.Message("Saved to favorites")), effects)
+            assertEquals(listOf(HomeEffect.Message("Сохранено в избранном")), effects)
 
             libraryRepository.favoriteIdsFlow.value = setOf("t1")
             advanceUntilIdle()
             viewModel.onIntent(HomeIntent.ToggleFavorite(tracks[0]))
             advanceUntilIdle()
 
-            assertEquals(HomeEffect.Message("Removed from favorites"), effects.last())
+            assertEquals(HomeEffect.Message("Удалено из избранного"), effects.last())
         }
 
     @Test
@@ -216,7 +223,43 @@ class HomeViewModelTest {
             return trending
         }
 
+        override suspend fun getUndergroundTrending(limit: Int, offset: Int): Result<List<Track>> =
+            Result.success(emptyList())
+
         override suspend fun search(query: String, limit: Int): Result<SearchResult> = error("unused")
+
+        override suspend fun searchSuggestions(query: String, limit: Int): Result<List<String>> =
+            Result.success(emptyList())
+
+        override suspend fun getRelatedTracks(
+            trackId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Track>> = Result.success(emptyList())
+
+        override suspend fun getTrackComments(
+            trackId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<com.sona.core.common.model.Comment>> = Result.success(emptyList())
+
+        override suspend fun getUserPlaylists(
+            userId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Playlist>> = Result.success(emptyList())
+
+        override suspend fun getUserFavorites(
+            userId: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Track>> = Result.success(emptyList())
+
+        override suspend fun getTrendingPlaylists(
+            time: String,
+            limit: Int,
+            offset: Int,
+        ): Result<List<Playlist>> = Result.success(emptyList())
 
         override suspend fun getTrack(trackId: String): Result<Track> = error("unused")
 
@@ -276,3 +319,4 @@ class HomeViewModelTest {
         override fun cycleRepeatMode() = Unit
     }
 }
+
