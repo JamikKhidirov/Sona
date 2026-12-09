@@ -1,5 +1,6 @@
 package com.sona.feature.musiclist.api
 
+import com.sona.feature.navigation.api.SonaDestination
 import kotlinx.serialization.Serializable
 
 /**
@@ -12,4 +13,4 @@ data class MusicListDestination(
     val source: String = "trending",
     val id: String = "all",
     val title: String = "Collection",
-)
+) : SonaDestination

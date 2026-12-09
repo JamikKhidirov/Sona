@@ -16,5 +16,6 @@ kotlin {
 }
 
 dependencies {
+    api(project(":feature:navigation:api"))
     api(libs.kotlinx.serialization.core)
 }

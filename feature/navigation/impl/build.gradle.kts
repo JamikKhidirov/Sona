@@ -31,6 +31,8 @@ dependencies {
     implementation(project(":core:ui"))
 
     implementation(project(":feature:navigation:api"))
+    implementation(project(":feature:comments:api"))
+    implementation(project(":feature:comments:impl"))
     implementation(project(":feature:splashscreen:impl"))
     implementation(project(":feature:home:impl"))
     implementation(project(":feature:searchmusic:impl"))

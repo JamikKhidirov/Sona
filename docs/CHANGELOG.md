@@ -13,6 +13,26 @@
 
 ### Добавлено
 
+**Заполненные модули**
+
+- `:feature:navigation:api` — маркеры `SonaDestination` и
+  `TopLevelDestination`; все feature-маршруты реализуют их, а `SonaBottomBar`
+  показывает только top-level вкладки.
+- `:feature:comments:api` / `:impl` — полноценный экран комментариев:
+  `CommentsDestination(trackId, trackTitle)`, ViewModel, MVI intent/effect,
+  композер с лимитом 500 символов и карточка комментария. Открывается из
+  `DetailMusicScreen`.
+- `:core:cache:api` / `:impl` — `SonaCache` с TTL, `InMemorySonaCache` (LRU),
+  `FileSonaCache`, `TieredSonaCache`, `JsonSonaCache` и `CacheModule`.
+- `:core:camera:api` / `:impl` — `CameraRepository`, модели линз и
+  `AndroidCameraRepository` на `CameraManager` с permissions-safe чтением.
+- `:core:network:firebase:auth` — REST-клиент Identity Toolkit: вход,
+  регистрация, refresh, сброс пароля, lookup и русские сообщения ошибок.
+- `:core:network:supabase:auth` — REST-клиент Supabase Auth (GoTrue): вход,
+  регистрация, refresh, recover, current user, sign out.
+- `:core:worker:sync` — `SyncWorker` на WorkManager, `SyncScheduler` раз в
+  6 часов, `SyncTaskRegistry` и реальная задача `CacheCleanupSyncTask`.
+
 **Type-safe навигация**
 
 - Все маршруты переведены на `@Serializable` объекты и data-классы:
@@ -52,8 +72,8 @@
 
 ### Изменено
 
-- `MusicRepository` расширен новыми методами; `MusicRepositoryImpl`
-  принимает `SearchApi`.
+- `MusicRepository` расширен новыми методами, включая `postTrackComment`;
+  `MusicRepositoryImpl` принимает `SearchApi`.
 - `SettingsRepository` хранит OAuth refresh-token
   (`PreferenceKeys.OAUTH_REFRESH_TOKEN`).
 - Intent/effect/UI-state разнесены по отдельным файлам в feature-модулях.
@@ -64,8 +84,8 @@
 
 | Набор | Тестов |
 |---|---:|
-| Все unit-тесты (`testDebugUnitTest`) | 185 |
-| Наборов (suites) | 61 |
+| Все unit-тесты (`testDebugUnitTest`) | 211 |
+| Наборов (suites) | 63 |
 
 Все тесты зелёные: **0 failures, 0 errors**.
 
@@ -73,7 +93,7 @@
 
 | Команда | Результат |
 |---|---|
-| `testDebugUnitTest` | BUILD SUCCESSFUL, 185 тестов, 0 падений |
+| `testDebugUnitTest` | BUILD SUCCESSFUL, 211 тестов, 0 падений |
 | `:app:assembleDebug` | BUILD SUCCESSFUL |
 | `:app:assembleRelease` | BUILD SUCCESSFUL |
 

@@ -209,6 +209,12 @@ class UseCasesTest {
             offset: Int,
         ): Result<List<Comment>> = Result.success(emptyList())
 
+        override suspend fun postTrackComment(
+            trackId: String,
+            message: String,
+            parentId: String?,
+        ): Result<Comment> = Result.failure(UnsupportedOperationException("unused"))
+
         override suspend fun getUserPlaylists(
             userId: String,
             limit: Int,

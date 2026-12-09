@@ -38,6 +38,12 @@ interface MusicRepository {
         offset: Int = 0,
     ): Result<List<Comment>>
 
+    suspend fun postTrackComment(
+        trackId: String,
+        message: String,
+        parentId: String? = null,
+    ): Result<Comment>
+
     suspend fun getUser(userId: String): Result<Artist>
 
     suspend fun getUserTracks(userId: String, limit: Int = 50, offset: Int = 0): Result<List<Track>>

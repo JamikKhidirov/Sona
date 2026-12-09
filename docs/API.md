@@ -40,6 +40,8 @@ val searchApi = appComponent.searchApi()
 - [SearchApi](#searchapi)
 - [DTO и маппинг](#dto-и-маппинг)
 - [Репозиторий](#репозиторий)
+- [Firebase Auth (REST)](#firebase-auth-rest)
+- [Supabase Auth (GoTrue)](#supabase-auth-gotrue)
 - [Стриминг](#стриминг)
 - [Ошибки и таймауты](#ошибки-и-таймауты)
 - [Примеры запросов](#примеры-запросов)
@@ -316,6 +318,7 @@ fun TrackDto.toDomainOrNull(): Track? {
 | `getTrack(trackId)` | `TrackApi.getTrack` |
 | `getRelatedTracks(trackId, limit, offset)` | `TrackApi.getRelatedTracks` |
 | `getTrackComments(trackId, limit, offset)` | `TrackApi.getTrackComments` |
+| `postTrackComment(trackId, message, parentId)` | `TrackApi.postTrackComment` |
 | `getUser(userId)` | `UserApi.getUser` |
 | `getUserTracks(userId)` | `UserApi.getUserTracks` |
 | `getUserPlaylists(userId, limit, offset)` | `UserApi.getUserPlaylists` |
@@ -336,6 +339,48 @@ OAuth-сценарий (`AudiusAuthRepositoryImpl`) использует `OAuthA
 2. оборачиваются в `runCatching`;
 3. возвращают `Result<T>`, а не бросают исключения в UI;
 4. для поиска используют `supervisorScope` — частичный успех допустим.
+
+---
+
+## Firebase Auth (REST)
+
+Модуль `:core:network:firebase:auth` не тянет Firebase SDK и работает с
+Identity Toolkit REST API напрямую.
+
+| Метод клиента | HTTP | Endpoint |
+|---|---|---|
+| `signIn(email, password)` | POST | `v1/accounts:signInWithPassword?key=...` |
+| `signUp(email, password)` | POST | `v1/accounts:signUp?key=...` |
+| `refreshSession(refreshToken)` | POST | `v1/token?key=...` |
+| `sendPasswordReset(email)` | POST | `v1/accounts:sendOobCode?key=...` |
+| `lookupUser(idToken)` | POST | `v1/accounts:lookup?key=...` |
+
+`FirebaseAuthConfig(apiKey)` требует Web API key из консоли Firebase.
+`FirebaseAuthClient` возвращает `Result<FirebaseSession>` и переводит коды
+Identity Toolkit в читаемые русские сообщения через `FirebaseAuthException`.
+`FirebaseAuthModule` создаёт отдельный Retrofit/OkHttp-клиент с таймаутами
+30 секунд.
+
+---
+
+## Supabase Auth (GoTrue)
+
+Модуль `:core:network:supabase:auth` реализует email/password-сценарии через
+`auth/v1/` проекта Supabase.
+
+| Метод клиента | HTTP | Endpoint |
+|---|---|---|
+| `signIn(email, password)` | POST | `token?grant_type=password` |
+| `signUp(email, password, data)` | POST | `signup` |
+| `refreshSession(refreshToken)` | POST | `token?grant_type=refresh_token` |
+| `recoverPassword(email)` | POST | `recover` |
+| `currentUser(accessToken)` | GET | `user` |
+| `signOut(accessToken)` | POST | `logout` |
+
+Все запросы передают `apikey: <anonKey>`, а сессионные — ещё и
+`Authorization: Bearer <accessToken>`. `SupabaseAuthConfig(url, anonKey)`
+сам собирает `authBaseUrl`. Ошибки GoTrue (`error`, `error_description`,
+`code`, `msg`) маппятся в `SupabaseAuthException` с русским текстом.
 
 ---
 

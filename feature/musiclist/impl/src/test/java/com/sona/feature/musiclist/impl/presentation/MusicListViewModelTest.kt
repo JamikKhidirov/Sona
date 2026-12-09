@@ -279,6 +279,12 @@ class MusicListViewModelTest {
             return userTracks
         }
 
+        override suspend fun postTrackComment(
+            trackId: String,
+            message: String,
+            parentId: String?,
+        ): Result<Comment> = error("unused")
+
         override suspend fun getUserPlaylists(
             userId: String,
             limit: Int,

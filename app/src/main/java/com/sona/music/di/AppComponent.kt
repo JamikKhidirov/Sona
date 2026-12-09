@@ -17,6 +17,9 @@ import com.sona.core.network.audius.api.UserApi
 import com.sona.core.network.audius.di.ApiModule
 import com.sona.core.network.audius.di.MusicModule
 import com.sona.core.network.audius.di.NetworkModule
+import com.sona.core.worker.sync.SyncScheduler
+import com.sona.core.worker.sync.SyncTaskRegistry
+import com.sona.core.worker.sync.di.SyncModule
 import dagger.BindsInstance
 import dagger.Component
 import javax.inject.Singleton
@@ -33,6 +36,7 @@ import javax.inject.Singleton
         AudioModule::class,
         PlayerModule::class,
         ViewModelBindingModule::class,
+        SyncModule::class,
     ],
 )
 interface AppComponent {
@@ -44,6 +48,10 @@ interface AppComponent {
     fun playbackConnection(): PlaybackConnection
 
     fun audiusAuthRepository(): AudiusAuthRepository
+
+    fun syncScheduler(): SyncScheduler
+
+    fun syncTaskRegistry(): SyncTaskRegistry
 
     /** Domain APIs that can be handed out to any feature or debug tooling. */
     fun trackApi(): TrackApi

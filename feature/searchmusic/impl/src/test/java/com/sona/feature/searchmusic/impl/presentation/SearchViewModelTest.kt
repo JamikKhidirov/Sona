@@ -264,6 +264,12 @@ class SearchViewModelTest {
         override suspend fun getUserTracks(userId: String, limit: Int, offset: Int): Result<List<Track>> =
             error("unused")
 
+        override suspend fun postTrackComment(
+            trackId: String,
+            message: String,
+            parentId: String?,
+        ): Result<Comment> = error("unused")
+
         override suspend fun getUserPlaylists(
             userId: String,
             limit: Int,

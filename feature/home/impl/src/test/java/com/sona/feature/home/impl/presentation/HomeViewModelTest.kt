@@ -13,6 +13,7 @@ import com.sona.core.common.domain.usecase.music.GetUndergroundTracks
 import com.sona.core.common.domain.usecase.library.ObserveFavoriteIds
 import com.sona.core.common.domain.usecase.library.ToggleFavorite
 import com.sona.core.common.model.Artist
+import com.sona.core.common.model.Comment
 import com.sona.core.common.model.Playlist
 import com.sona.core.common.model.SearchResult
 import com.sona.core.common.model.Track
@@ -242,6 +243,12 @@ class HomeViewModelTest {
             limit: Int,
             offset: Int,
         ): Result<List<com.sona.core.common.model.Comment>> = Result.success(emptyList())
+
+        override suspend fun postTrackComment(
+            trackId: String,
+            message: String,
+            parentId: String?,
+        ): Result<Comment> = error("unused")
 
         override suspend fun getUserPlaylists(
             userId: String,

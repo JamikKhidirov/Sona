@@ -27,6 +27,8 @@ import androidx.navigation.toRoute
 import com.sona.core.ui.component.MiniPlayer
 import com.sona.core.ui.component.SonaBackground
 import com.sona.core.ui.theme.SonaTheme
+import com.sona.feature.comments.api.CommentsDestination
+import com.sona.feature.comments.impl.presentation.CommentsRoute
 import com.sona.feature.detailmusic.api.DetailMusicDestination
 import com.sona.feature.detailmusic.impl.presentation.DetailMusicRoute
 import com.sona.feature.favorites.api.FavoritesDestination
@@ -35,6 +37,8 @@ import com.sona.feature.home.api.HomeDestination
 import com.sona.feature.home.impl.presentation.HomeRoute
 import com.sona.feature.musiclist.api.MusicListDestination
 import com.sona.feature.musiclist.impl.presentation.MusicListRoute
+import com.sona.feature.navigation.api.SonaDestination
+import com.sona.feature.navigation.api.TopLevelDestination
 import com.sona.feature.navigation.impl.presentation.components.SonaBottomBar
 import com.sona.feature.player.api.PlayerDestination
 import com.sona.feature.player.impl.presentation.PlayerIntent
@@ -48,8 +52,9 @@ import com.sona.feature.settings.api.SettingsDestination
 import com.sona.feature.settings.impl.presentation.SettingsRoute
 import com.sona.feature.splashscreen.api.SplashDestination
 import com.sona.feature.splashscreen.impl.presentation.SplashScreen
+import kotlin.reflect.KClass
 
-private val topLevelDestinations = setOf(
+private val topLevelDestinations: Set<KClass<out SonaDestination>> = setOf(
     HomeDestination::class,
     SearchDestination::class,
     FavoritesDestination::class,
@@ -79,7 +84,7 @@ fun SonaApp(
                 currentDestination?.hasRoute(PlayerDestination::class) != true &&
                 currentDestination?.hasRoute(SplashDestination::class) != true
 
-        fun navigateTopLevel(destination: Any) {
+        fun navigateTopLevel(destination: TopLevelDestination) {
             navController.navigate(destination) {
                 popUpTo<HomeDestination> { saveState = true }
                 launchSingleTop = true
@@ -189,6 +194,11 @@ fun SonaApp(
                             onOpenArtist = { id, name ->
                                 openCollection("artist", id, name)
                             },
+                            onOpenComments = { commentsTrackId, title ->
+                                navController.navigate(
+                                    CommentsDestination(trackId = commentsTrackId, trackTitle = title),
+                                )
+                            },
                         )
                     }
 
@@ -201,6 +211,16 @@ fun SonaApp(
                             title = destination.title,
                             onBack = { navController.popBackStack() },
                             onOpenTrack = ::openTrack,
+                        )
+                    }
+
+                    composable<CommentsDestination> { entry ->
+                        val destination = entry.toRoute<CommentsDestination>()
+                        CommentsRoute(
+                            viewModelFactory = viewModelFactory,
+                            trackId = destination.trackId,
+                            trackTitle = destination.trackTitle,
+                            onBack = { navController.popBackStack() },
                         )
                     }
 

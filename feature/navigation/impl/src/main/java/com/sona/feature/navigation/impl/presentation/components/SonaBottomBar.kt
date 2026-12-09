@@ -35,11 +35,12 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import com.sona.feature.favorites.api.FavoritesDestination
 import com.sona.feature.home.api.HomeDestination
+import com.sona.feature.navigation.api.TopLevelDestination
 import com.sona.feature.profile.api.ProfileDestination
 import com.sona.feature.searchmusic.api.SearchDestination
 
 private data class BottomBarItem(
-    val destination: Any,
+    val destination: TopLevelDestination,
     val routeClass: kotlin.reflect.KClass<*>,
     val label: String,
     val icon: ImageVector,
@@ -55,7 +56,7 @@ private val items = listOf(
 @Composable
 fun SonaBottomBar(
     currentDestination: NavDestination?,
-    onNavigate: (Any) -> Unit,
+    onNavigate: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(

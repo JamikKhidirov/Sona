@@ -13,6 +13,7 @@ import com.sona.core.network.audius.api.PlaylistApi
 import com.sona.core.network.audius.api.SearchApi
 import com.sona.core.network.audius.api.TrackApi
 import com.sona.core.network.audius.api.UserApi
+import com.sona.core.network.audius.dto.CreateCommentRequest
 import com.sona.core.network.audius.dto.PlaylistDto
 import com.sona.core.network.audius.mapper.toDomain
 import com.sona.core.network.audius.mapper.toDomainOrNull
@@ -162,6 +163,24 @@ class MusicRepositoryImpl @Inject constructor(
                 limit = limit,
                 offset = offset,
             ).data.orEmpty().mapNotNull { it.toDomainOrNull() }
+        }
+    }
+
+    override suspend fun postTrackComment(
+        trackId: String,
+        message: String,
+        parentId: String?,
+    ): Result<Comment> = withContext(dispatchers.io) {
+        runCatching {
+            val body = CreateCommentRequest(
+                message = message.trim().ifEmpty { error("Comment can't be empty") },
+                parentId = parentId,
+            )
+            trackApi.postTrackComment(
+                trackId = trackId,
+                appName = AudiusConfig.APP_NAME,
+                body = body,
+            ).data?.toDomainOrNull() ?: error("Comment was not created")
         }
     }
 

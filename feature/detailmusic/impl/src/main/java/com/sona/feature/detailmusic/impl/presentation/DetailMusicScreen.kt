@@ -65,6 +65,7 @@ fun DetailMusicRoute(
     onBack: () -> Unit,
     onOpenTrack: (String) -> Unit,
     onOpenArtist: (id: String, name: String) -> Unit,
+    onOpenComments: (trackId: String, title: String) -> Unit,
 ) {
     val viewModel: DetailMusicViewModel = viewModel(factory = viewModelFactory)
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -88,6 +89,7 @@ fun DetailMusicRoute(
             onBack = onBack,
             onOpenTrack = onOpenTrack,
             onOpenArtist = onOpenArtist,
+            onOpenComments = onOpenComments,
         )
         SnackbarHost(
             hostState = snackbarHostState,
@@ -105,6 +107,7 @@ private fun DetailMusicScreen(
     onBack: () -> Unit,
     onOpenTrack: (String) -> Unit,
     onOpenArtist: (id: String, name: String) -> Unit,
+    onOpenComments: (trackId: String, title: String) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -157,6 +160,7 @@ private fun DetailMusicScreen(
                 onIntent = onIntent,
                 onOpenTrack = onOpenTrack,
                 onOpenArtist = onOpenArtist,
+                onOpenComments = onOpenComments,
             )
         }
     }
@@ -169,6 +173,7 @@ private fun DetailContent(
     onIntent: (DetailMusicIntent) -> Unit,
     onOpenTrack: (String) -> Unit,
     onOpenArtist: (id: String, name: String) -> Unit,
+    onOpenComments: (trackId: String, title: String) -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -303,15 +308,37 @@ private fun DetailContent(
 
         if (state.comments.isNotEmpty()) {
             item("comments-header") {
-                SectionHeader(title = "Комментарии")
+                SectionHeader(
+                    title = "Комментарии",
+                    action = "Все",
+                    onAction = { onOpenComments(track.id, track.title) },
+                )
             }
             items(state.comments, key = { it.id }) { comment ->
                 CommentRow(comment = comment)
             }
         } else if (state.isCommentsLoading) {
+            item("comments-header") {
+                SectionHeader(title = "Комментарии")
+            }
             item("comments-loading") {
                 Text(
                     text = "Загружаем комментарии…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            item("comments-header") {
+                SectionHeader(
+                    title = "Комментарии",
+                    action = "Написать",
+                    onAction = { onOpenComments(track.id, track.title) },
+                )
+            }
+            item("comments-empty") {
+                Text(
+                    text = "Пока нет комментариев. Будьте первым!",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

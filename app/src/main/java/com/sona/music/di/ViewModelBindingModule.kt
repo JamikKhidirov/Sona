@@ -2,6 +2,7 @@ package com.sona.music.di
 
 import androidx.lifecycle.ViewModel
 import com.sona.core.common.di.ViewModelKey
+import com.sona.feature.comments.impl.presentation.CommentsViewModel
 import com.sona.feature.detailmusic.impl.presentation.DetailMusicViewModel
 import com.sona.feature.favorites.impl.presentation.FavoritesViewModel
 import com.sona.feature.home.impl.presentation.HomeViewModel
@@ -52,6 +53,11 @@ abstract class ViewModelBindingModule {
     @IntoMap
     @ViewModelKey(DetailMusicViewModel::class)
     abstract fun bindDetailMusicViewModel(viewModel: DetailMusicViewModel): ViewModel
+
+    @Binds
+    @IntoMap
+    @ViewModelKey(CommentsViewModel::class)
+    abstract fun bindCommentsViewModel(viewModel: CommentsViewModel): ViewModel
 
     @Binds
     @IntoMap

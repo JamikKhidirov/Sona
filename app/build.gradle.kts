@@ -46,8 +46,10 @@ dependencies {
     implementation(project(":core:audio:api"))
     implementation(project(":core:audio:impl"))
     implementation(project(":core:ui"))
+    implementation(project(":core:worker:sync"))
 
     implementation(project(":feature:navigation:impl"))
+    implementation(project(":feature:comments:impl"))
     implementation(project(":feature:splashscreen:impl"))
     implementation(project(":feature:home:impl"))
     implementation(project(":feature:searchmusic:impl"))

@@ -140,6 +140,8 @@ flowchart LR
     App --> FeatureSettings
     App --> FeatureDetail
     App --> FeatureMusicList
+    App --> FeatureComments
+    App --> CoreWorkerSync
 
     FeatureNavigation --> FeatureHome
     FeatureNavigation --> FeatureSearch
@@ -149,6 +151,7 @@ flowchart LR
     FeatureNavigation --> FeatureSettings
     FeatureNavigation --> FeatureDetail
     FeatureNavigation --> FeatureMusicList
+    FeatureNavigation --> FeatureComments
     FeatureNavigation --> FeatureSplash
 
     FeatureHome --> CoreUI
@@ -159,6 +162,7 @@ flowchart LR
     FeaturePlayer --> CoreUI
     FeatureDetail --> CoreUI
     FeatureMusicList --> CoreUI
+    FeatureComments --> CoreUI
 
     CoreUI --> CoreCommon
     FeatureHome --> CoreCommon
@@ -166,6 +170,8 @@ flowchart LR
     FeatureFavorites --> CoreCommon
     FeatureProfile --> CoreCommon
     FeatureSettings --> CoreCommon
+    FeatureDetail --> CoreCommon
+    FeatureComments --> CoreCommon
     FeatureSettings --> CoreData
     CoreData --> CoreCommon
     CoreData --> DataReaders
@@ -175,7 +181,17 @@ flowchart LR
     App --> CoreAudioImpl
     CoreAudioImpl --> CoreAudioApi
     CoreAudioImpl --> CoreCommon
+
+    CacheImpl --> CacheApi
+    CameraImpl --> CameraApi
+    CacheApi --> CoreCommon
+    CameraApi --> CoreCommon
+    CoreWorkerSync --> CoreCommon
 ```
+
+`FeatureComments` открывается из `DetailMusicScreen` и использует общий
+`MusicRepository`; `CacheImpl`, `CameraImpl`, Firebase/Supabase-клиенты не
+подключены к `:app`, пока их не начнёт использовать конкретная фича.
 
 Правила:
 
@@ -203,6 +219,7 @@ flowchart LR
         AudioModule::class,
         PlayerModule::class,
         ViewModelBindingModule::class,
+        SyncModule::class,
     ],
 )
 interface AppComponent {
@@ -213,6 +230,8 @@ interface AppComponent {
     fun playlistApi(): PlaylistApi
     fun userApi(): UserApi
     fun searchApi(): SearchApi
+    fun syncScheduler(): SyncScheduler
+    fun syncTaskRegistry(): SyncTaskRegistry
 }
 ```
 
@@ -226,7 +245,11 @@ interface AppComponent {
 | `DeviceDataModule` | `DeviceInfoCollector` → `DeviceSnapshotProvider`, `@Singleton` |
 | `AudioModule` | `ExoAudioPlayer` → `AudioPlayer` |
 | `PlayerModule` | `ExoPlayer` (singleton, общий для UI и сервиса) |
+| `SyncModule` | `SyncTaskRegistry`, `CacheCleanupSyncTask`, `SyncScheduler` |
 | `ViewModelBindingModule` | `@ViewModelKey` для всех ViewModel |
+
+`CacheModule`, `CameraModule`, `FirebaseAuthModule` и `SupabaseAuthModule`
+живут в своих модулях и подключаются в граф только вместе с потребителем.
 
 `Context` приходит в граф через `@BindsInstance @ApplicationContext` в
 `AppComponent.Factory`, а не через отдельный провайд.
@@ -373,9 +396,13 @@ instrumented-слой зарезервирован под будущие UI-сц
 |---|---|---|---|
 | Модели и форматтеры | `core:common`, `core:ui` | вычисляемые поля, границы, локализованные строки | ✅ 28 |
 | Use cases | `core:common` | делегирование, defaults, ошибки, `Flow` | ✅ 8 |
-| Маппинг и репозитории | `core:network:api:music` | DTO → модель, частичные отказы, `Result` | ✅ 22 |
+| Маппинг и репозитории | `core:network:api:music` | DTO → модель, частичные отказы, `Result` | ✅ 28 |
 | Состояние плеера | `core:audio:api` | очередь, repeat, прогресс | ✅ 9 |
-| ViewModel | `feature/*/impl` | `UiState`, интенты, эффекты, retry, действия | ✅ 73 |
+| ViewModel | `feature/*/impl` | `UiState`, интенты, эффекты, retry, действия | ✅ 79 |
+| Кэш, камера, sync | `core:cache:impl`, `core:camera:impl`, `core:worker:sync` | TTL/LRU, permissions-safe чтение, очистка файлов | ✅ 17 |
+| Auth REST | `core:network:*:auth` | сессии, bearer-токены, русские сообщения ошибок | ✅ 8 |
+| Комментарии | `feature:comments:impl` | загрузка, публикация, лимит 500 символов | ✅ 7 |
+| **Итого** | все модули | **211 тестов, 63 suite** | ✅ 0 failures |
 | Compose UI | `feature/*/impl` | рендеринг, семантика, скриншоты | ⏳ instrumented |
 | Media3 / сервис | `core:audio:impl` | реальное воспроизведение, foreground | ⏳ на устройстве |
 

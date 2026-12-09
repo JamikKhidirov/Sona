@@ -25,7 +25,7 @@
 - [Правила зависимостей](#правила-зависимостей)
 - [Как добавить фичу](#как-добавить-фичу)
 - [Как добавить эндпоинт](#как-добавить-эндпоинт)
-- [Заготовки](#заготовки)
+- [Готовность модулей](#готовность-модулей)
 
 ---
 
@@ -294,12 +294,15 @@ Android-контекста и мог тестироваться с фейком.
 
 | Модуль | Статус | Назначение |
 |---|---|---|
-| `:core:cache:api` / `:core:cache:impl` | заготовка | будущий кэш ответов/аудио |
-| `:core:camera:api` / `:core:camera:impl` | заготовка | будущая камера |
-| `:core:worker:sync` | заготовка | будущая фоновая синхронизация |
+| `:core:cache:api` | контракт | `SonaCache`, `CacheEntry`, `CacheTtl` |
+| `:core:cache:impl` | реализация | `InMemorySonaCache` (TTL + LRU), `FileSonaCache`, `TieredSonaCache`, `JsonSonaCache`, `CacheModule` |
+| `:core:camera:api` | контракт | `CameraRepository`, `CameraInfo`, `CameraLens` |
+| `:core:camera:impl` | реализация | `AndroidCameraRepository` на `CameraManager`, `CameraModule` |
+| `:core:worker:sync` | реализация | `SyncWorker`, `SyncScheduler`, `SyncTaskRegistry`, `CacheCleanupSyncTask`, `SyncModule` |
 
-Эти модули подключены в `settings.gradle.kts`, но не входят в runtime-граф
-основного приложения.
+`CacheCleanupSyncTask` удаляет файлы кэша старше 7 дней; `SyncScheduler`
+запускает `SyncWorker` раз в 6 часов при подключённой сети и нормальном
+заряде батареи. Планировщик и реестр задач подключаются в `SonaApplication`.
 
 ---
 
@@ -309,7 +312,7 @@ Android-контекста и мог тестироваться с фейком.
 
 | Фича | `api` | `impl` |
 |---|---|---|
-| `navigation` | пусто | `SonaApp`, `AppViewModel`, `SonaBottomBar` |
+| `navigation` | `SonaDestination`, `TopLevelDestination` | `SonaApp`, `AppViewModel`, `SonaBottomBar` |
 | `splashscreen` | `SplashDestination` | `SplashScreen`, `SplashBrand` |
 | `home` | `HomeDestination` | `HomeScreen`, `HomeViewModel`, `HomeComponents` |
 | `searchmusic` | `SearchDestination` | `SearchScreen`, `SearchViewModel`, `SearchComponents` |
@@ -319,7 +322,12 @@ Android-контекста и мог тестироваться с фейком.
 | `musiclist` | `MusicListDestination` | `MusicListScreen`, `MusicListViewModel`, `CollectionHero` |
 | `player` | `PlayerDestination` | `PlayerScreen`, `PlayerViewModel`, `PlayerComponents` |
 | `settings` | `SettingsDestination` | `SettingsScreen`, `SettingsViewModel`, `SettingsComponents` |
-| `comments` | `CommentData` | заготовка |
+| `comments` | `CommentsDestination(trackId, trackTitle)` | `CommentsScreen`, `CommentsViewModel`, `CommentsUiState`, `CommentCard` |
+
+`CommentsDestination` открывается из `DetailMusicScreen`. Экран читает
+комментарии через `GetTrackComments`, отправляет новые через
+`PostTrackComment` (ограничение — 500 символов) и показывает ошибки/повторную
+загрузку без выхода из Compose-навигации.
 
 ### Почему `api` — JVM-модуль
 
@@ -433,18 +441,18 @@ abstract fun bindExampleViewModel(vm: ExampleViewModel): ViewModel
 
 ---
 
-## Заготовки
+## Готовность модулей
 
-| Модуль | Что уже есть | Чего нет |
-|---|---|---|
-| `comments` | `CommentData` | UI, ViewModel, API-интеграция |
-| `cache` | пустые `api` / `impl` | реализация |
-| `camera` | пустые `api` / `impl` | реализация |
-| `worker:sync` | модуль | Worker, планировщик |
-| `firebase:auth` | модуль | провайдер |
-| `supabase:auth` | модуль | провайдер |
+Все ранее пустые модули заполнены и покрыты unit-тестами:
 
-Заготовки не ломают сборку: они либо пустые, либо содержат только контракт.
+| Модуль | Что проверено |
+|---|---|
+| `comments` | загрузка, публикация, лимит длины, ошибки, повтор |
+| `cache` | TTL, LRU-вытеснение, disk fallback, JSON-обёртка |
+| `camera` | выбор линзы, пустой список камер, permissions-safe чтение |
+| `firebase:auth` | маппинг Identity Toolkit ошибок и сессий |
+| `supabase:auth` | маппинг GoTrue ошибок, сессий и bearer-токенов |
+| `worker:sync` | удаление устаревших файлов, агрегация `SyncSummary` |
 
 ---
 
